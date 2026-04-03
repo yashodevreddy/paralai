@@ -7,7 +7,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "setup": "bash scripts/setup.sh",
     "postinstall": "mkdir -p data uploads && [ ! -f data/documents.json ] && echo '[]' > data/documents.json; [ ! -f data/templates.json ] && echo '[]' > data/templates.json; [ ! -f data/conversations.json ] && echo '[]' > data/conversations.json; true"
   },
   "dependencies": {
