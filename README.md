@@ -104,11 +104,11 @@ cd paralai
 # Switch to development branch
 git checkout development
 
-# Install dependencies
+# Install dependencies (auto-creates /data and /uploads directories)
 npm install
 
 # Create environment file
-cp .env.local.example .env.local
+cp .env.example .env.local
 # Edit .env.local and add your ANTHROPIC_API_KEY
 
 # Start development server
