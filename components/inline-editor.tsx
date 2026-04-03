@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Loader2, Send, Download, RotateCcw, Check, X } from "lucide-react";
 import CompareView from "./compare-view";
 
@@ -18,6 +18,136 @@ interface InlineEditorProps {
   onTextUpdate: (newText: string) => void;
 }
 
+function markdownToHtml(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => {
+      const trimmed = line.trim();
+
+      // Horizontal rules
+      if (/^-{3,}$/.test(trimmed) || /^\*{3,}$/.test(trimmed)) {
+        return '<hr class="my-3 border-gray-200" />';
+      }
+
+      // Empty lines
+      if (!trimmed) {
+        return '<div class="h-3"></div>';
+      }
+
+      // Markdown headings
+      if (trimmed.startsWith("### ")) {
+        const content = processInlineBold(trimmed.slice(4));
+        return `<h3 class="text-base font-bold text-navy mt-4 mb-1">${content}</h3>`;
+      }
+      if (trimmed.startsWith("## ")) {
+        const content = processInlineBold(trimmed.slice(3));
+        return `<h2 class="text-lg font-bold text-navy mt-5 mb-2">${content}</h2>`;
+      }
+      if (trimmed.startsWith("# ")) {
+        const content = processInlineBold(trimmed.slice(2));
+        return `<h1 class="text-xl font-bold text-navy mt-5 mb-2 text-center">${content}</h1>`;
+      }
+
+      // ALL CAPS headings
+      if (
+        trimmed.length >= 4 &&
+        trimmed === trimmed.toUpperCase() &&
+        /[A-Z]{4}/.test(trimmed)
+      ) {
+        return `<h2 class="text-base font-bold text-navy mt-5 mb-2">${trimmed}</h2>`;
+      }
+
+      // Numbered clause headings like "1. PURPOSE"
+      if (/^\d+\.\s+[A-Z]/.test(trimmed) && trimmed.length < 80) {
+        const content = processInlineBold(trimmed);
+        return `<h3 class="text-base font-bold text-navy mt-4 mb-1">${content}</h3>`;
+      }
+
+      // Sub-clauses
+      if (/^[a-z]\.\s/.test(trimmed) || /^\([a-z]+\)\s/.test(trimmed) || /^\([ivx]+\)\s/.test(trimmed)) {
+        const content = processInlineBold(trimmed);
+        return `<p class="pl-8 my-0.5 text-gray-800 leading-relaxed">${content}</p>`;
+      }
+
+      // Regular paragraph with inline bold
+      const content = processInlineBold(trimmed);
+      return `<p class="my-0.5 text-gray-800 leading-relaxed">${content}</p>`;
+    })
+    .join("\n");
+}
+
+function processInlineBold(text: string): string {
+  // Escape HTML entities
+  let safe = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  // Convert **bold** to <strong>
+  safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold">$1</strong>');
+
+  // Highlight [ASSUMED: ...] markers
+  safe = safe.replace(
+    /\[ASSUMED:\s*([^\]]+)\]/g,
+    '<span class="bg-amber-100 text-amber-800 px-1 rounded text-xs font-mono">[ASSUMED: $1]</span>'
+  );
+
+  // Highlight [REQUIRED: ...] markers
+  safe = safe.replace(
+    /\[REQUIRED:\s*([^\]]+)\]/g,
+    '<span class="bg-blue-100 text-blue-800 px-1 rounded text-xs font-mono">[REQUIRED: $1]</span>'
+  );
+
+  return safe;
+}
+
+function htmlToPlainText(element: HTMLElement): string {
+  const lines: string[] = [];
+
+  function walk(node: Node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      lines.push(node.textContent || "");
+      return;
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+    const el = node as HTMLElement;
+    const tag = el.tagName.toLowerCase();
+
+    // Block elements get newlines
+    if (["h1", "h2", "h3", "p", "div", "hr"].includes(tag)) {
+      if (lines.length > 0 && lines[lines.length - 1] !== "\n") {
+        lines.push("\n");
+      }
+      if (tag === "hr") {
+        lines.push("---\n");
+        return;
+      }
+      // Empty spacer divs
+      if (tag === "div" && el.classList.contains("h-3")) {
+        lines.push("\n");
+        return;
+      }
+    }
+
+    for (const child of Array.from(node.childNodes)) {
+      walk(child);
+    }
+
+    if (["h1", "h2", "h3", "p"].includes(tag)) {
+      lines.push("\n");
+    }
+  }
+
+  walk(element);
+
+  return lines
+    .join("")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export default function InlineEditor({
   documentId,
   originalText,
@@ -30,12 +160,43 @@ export default function InlineEditor({
   const [changesSummary, setChangesSummary] = useState("");
   const [changeBlocks, setChangeBlocks] = useState<ChangeBlock[]>([]);
   const [showCompare, setShowCompare] = useState(false);
-  const [manualText, setManualText] = useState(currentText);
-  const [isEditing, setIsEditing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const editorRef = useRef<HTMLDivElement>(null);
+
+  // Render HTML when currentText changes externally
+  const renderHtml = useCallback(() => {
+    if (editorRef.current) {
+      editorRef.current.innerHTML = markdownToHtml(currentText);
+      setHasUnsavedChanges(false);
+    }
+  }, [currentText]);
+
+  useEffect(() => {
+    renderHtml();
+  }, [renderHtml]);
+
+  const handleEditorInput = () => {
+    setHasUnsavedChanges(true);
+  };
+
+  const saveEdits = () => {
+    if (editorRef.current) {
+      const plainText = htmlToPlainText(editorRef.current);
+      onTextUpdate(plainText);
+      setHasUnsavedChanges(false);
+    }
+  };
+
+  const discardEdits = () => {
+    renderHtml();
+  };
 
   const submitInstructions = async () => {
     if (!instructions.trim() || isProcessing) return;
+
+    // Save any pending edits first
+    if (hasUnsavedChanges) saveEdits();
 
     setIsProcessing(true);
     try {
@@ -54,10 +215,11 @@ export default function InlineEditor({
       setAiModifiedText(data.modifiedText);
       setChangesSummary(data.changesSummary);
 
-      // Parse change blocks from summary
       const blocks: ChangeBlock[] = [];
       if (data.changesSummary) {
-        const lines = data.changesSummary.split("\n").filter((l: string) => l.trim());
+        const lines = data.changesSummary
+          .split("\n")
+          .filter((l: string) => l.trim());
         lines.forEach((line: string, i: number) => {
           blocks.push({
             id: i,
@@ -87,32 +249,22 @@ export default function InlineEditor({
   };
 
   const acceptAllChanges = () => {
-    setChangeBlocks((prev) =>
-      prev.map((b) => ({ ...b, accepted: true }))
-    );
+    setChangeBlocks((prev) => prev.map((b) => ({ ...b, accepted: true })));
     onTextUpdate(aiModifiedText);
-    setManualText(aiModifiedText);
     setShowCompare(false);
     setAiModifiedText("");
     setChangesSummary("");
   };
 
   const rejectAllChanges = () => {
-    setChangeBlocks((prev) =>
-      prev.map((b) => ({ ...b, accepted: false }))
-    );
-    // Revert currentText stays as is (unchanged)
+    setChangeBlocks((prev) => prev.map((b) => ({ ...b, accepted: false })));
     setShowCompare(false);
     setAiModifiedText("");
     setChangesSummary("");
   };
 
-  const saveManualEdits = () => {
-    onTextUpdate(manualText);
-    setIsEditing(false);
-  };
-
   const handleExport = async (format: "docx" | "pdf") => {
+    if (hasUnsavedChanges) saveEdits();
     setIsExporting(true);
     try {
       const res = await fetch("/api/export", {
@@ -121,15 +273,13 @@ export default function InlineEditor({
         body: JSON.stringify({ documentId, format }),
       });
 
-      if (!res.ok) {
-        throw new Error("Export failed");
-      }
+      if (!res.ok) throw new Error("Export failed");
 
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = format === "docx" ? "document.docx" : "document.txt";
+      a.download = format === "docx" ? "document.docx" : "document.pdf";
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -147,7 +297,8 @@ export default function InlineEditor({
           AI Edit Instructions
         </h3>
         <p className="mb-3 text-xs text-gray-500">
-          Give all your editing instructions at once. The AI will process them in a single pass.
+          Give all your editing instructions at once. The AI will process them in
+          a single pass.
         </p>
         <textarea
           value={instructions}
@@ -156,7 +307,7 @@ export default function InlineEditor({
           rows={3}
           className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy placeholder-gray-400 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
         />
-        <div className="mt-2 flex items-center justify-between">
+        <div className="mt-2">
           <button
             onClick={submitInstructions}
             disabled={isProcessing || !instructions.trim()}
@@ -177,10 +328,11 @@ export default function InlineEditor({
         <>
           <CompareView originalText={currentText} currentText={aiModifiedText} />
 
-          {/* Changes Summary */}
           {changesSummary && (
             <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <h4 className="mb-2 text-sm font-semibold text-navy">Changes Made</h4>
+              <h4 className="mb-2 text-sm font-semibold text-navy">
+                Changes Made
+              </h4>
               <div className="space-y-2">
                 {changeBlocks.map((block) => (
                   <div
@@ -193,7 +345,9 @@ export default function InlineEditor({
                         onClick={() =>
                           setChangeBlocks((prev) =>
                             prev.map((b) =>
-                              b.id === block.id ? { ...b, accepted: true } : b
+                              b.id === block.id
+                                ? { ...b, accepted: true }
+                                : b
                             )
                           )
                         }
@@ -209,7 +363,9 @@ export default function InlineEditor({
                         onClick={() =>
                           setChangeBlocks((prev) =>
                             prev.map((b) =>
-                              b.id === block.id ? { ...b, accepted: false } : b
+                              b.id === block.id
+                                ? { ...b, accepted: false }
+                                : b
                             )
                           )
                         }
@@ -247,68 +403,56 @@ export default function InlineEditor({
         </>
       )}
 
-      {/* Manual Edit Area */}
+      {/* Rich Text Editor */}
       {!showCompare && (
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-navy">Document Text</h3>
-            <div className="flex gap-2">
-              {isEditing ? (
+        <div className="rounded-xl border border-gray-200 bg-white">
+          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
+            <h3 className="text-sm font-semibold text-navy">Document</h3>
+            <div className="flex items-center gap-2">
+              {hasUnsavedChanges && (
                 <>
+                  <span className="text-xs text-amber-600">Unsaved changes</span>
                   <button
-                    onClick={saveManualEdits}
-                    className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+                    onClick={saveEdits}
+                    className="rounded-lg bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700"
                   >
-                    Save Edits
+                    Save
                   </button>
                   <button
-                    onClick={() => {
-                      setManualText(currentText);
-                      setIsEditing(false);
-                    }}
-                    className="rounded-lg bg-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-300"
+                    onClick={discardEdits}
+                    className="rounded-lg bg-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300"
                   >
-                    Cancel
+                    Discard
                   </button>
                 </>
-              ) : (
-                <button
-                  onClick={() => setIsEditing(true)}
-                  className="rounded-lg bg-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-300"
-                >
-                  Edit Manually
-                </button>
               )}
             </div>
           </div>
-          {isEditing ? (
-            <textarea
-              value={manualText}
-              onChange={(e) => setManualText(e.target.value)}
-              rows={20}
-              className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm text-navy focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-            />
-          ) : (
-            <div className="max-h-96 overflow-y-auto rounded-lg bg-gray-50 p-4">
-              <pre className="whitespace-pre-wrap font-mono text-sm text-gray-700">
-                {currentText}
-              </pre>
-            </div>
-          )}
+          <div
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            onInput={handleEditorInput}
+            className="prose prose-sm max-w-none px-8 py-6 outline-none min-h-[400px] max-h-[600px] overflow-y-auto"
+            style={{
+              fontFamily: "'Times New Roman', 'Georgia', serif",
+              fontSize: "14px",
+              lineHeight: "1.7",
+              color: "#1a2744",
+            }}
+          />
         </div>
       )}
 
       {/* View Original vs Current */}
       {!showCompare && originalText !== currentText && (
-        <div>
-          <button
-            onClick={() => setShowCompare(true)}
-            className="flex items-center gap-2 text-sm text-accent hover:underline"
-          >
-            <RotateCcw className="h-4 w-4" />
-            View all changes from original
-          </button>
-        </div>
+        <button
+          onClick={() => setShowCompare(true)}
+          className="flex items-center gap-2 text-sm text-accent hover:underline"
+        >
+          <RotateCcw className="h-4 w-4" />
+          View all changes from original
+        </button>
       )}
 
       {/* Export Buttons */}

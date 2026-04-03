@@ -10,7 +10,7 @@ export async function callClaude(
   maxTokens: number = 4000
 ): Promise<string> {
   const response = await client.messages.create({
-    model: "claude-opus-4-5-20250514",
+    model: "claude-opus-4-5",
     max_tokens: maxTokens,
     system: systemPrompt,
     messages: messages,

@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
 
     let generatedText = "";
     let docType = "";
+    let docName = "";
 
     if (generationPath === "A") {
       // Path A: Template-based generation
@@ -53,6 +54,7 @@ After the document, add a section called --- QUALITY CHECK --- listing any issue
       );
 
       docType = template.category;
+      docName = template.title;
     } else if (generationPath === "B") {
       // Path B: Free-form description
       if (!description) {
@@ -82,6 +84,17 @@ ${description}`;
       );
 
       docType = prefilledContext?.documentType || "Generated Document";
+      // Ask Claude to generate a short title from the description
+      try {
+        const titleResult = await callClaude(
+          "Generate a short professional document title (max 6 words) for a legal document based on the description below. Return ONLY the title text, nothing else. No quotes, no explanation.",
+          [{ role: "user", content: description }],
+          50
+        );
+        docName = titleResult.trim().replace(/["']/g, "") || "Generated Document";
+      } catch {
+        docName = "Generated Document";
+      }
     } else {
       return NextResponse.json(
         { error: "generationPath must be 'A' or 'B'" },
@@ -92,7 +105,7 @@ ${description}`;
     const now = new Date().toISOString();
     const doc: Document = {
       id: generateId(),
-      fileName: `generated-${Date.now()}.txt`,
+      fileName: docName || `Generated ${docType}`,
       filePath: "",
       originalText: generatedText,
       currentText: generatedText,

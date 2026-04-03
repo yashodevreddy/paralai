@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
-    serverComponentsExternalPackages: ["mammoth", "pdf-parse"],
+    serverComponentsExternalPackages: ["mammoth", "pdf-parse", "pdfkit"],
   },
 };
 

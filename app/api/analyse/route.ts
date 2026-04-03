@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { callClaude } from "@/lib/anthropic";
 import { RISK_ANALYSIS_PROMPT } from "@/lib/prompts";
 import { getDocument, saveDocument } from "@/lib/storage";
+import { parseJsonFromResponse } from "@/lib/parse-json";
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,16 +31,18 @@ export async function POST(request: NextRequest) {
 
     let analysis;
     try {
-      analysis = JSON.parse(result);
+      analysis = parseJsonFromResponse(result) as Record<string, unknown>;
     } catch {
+      console.error("Raw Claude response:", result);
       return NextResponse.json(
         { error: "Failed to parse AI analysis results" },
         { status: 500 }
       );
     }
 
-    doc.riskLevel = analysis.overall_risk || "LOW";
-    doc.riskFlags = (analysis.flags || []).map(
+    const parsed = analysis as { overall_risk?: string; flags?: Array<{ severity: string; clause: string; issue: string; recommendation: string }> };
+    doc.riskLevel = (parsed.overall_risk as "HIGH" | "MEDIUM" | "LOW") || "LOW";
+    doc.riskFlags = (parsed.flags || []).map(
       (f: { severity: string; clause: string; issue: string; recommendation: string }) => ({
         severity: f.severity as "HIGH" | "MEDIUM" | "LOW",
         clause: f.clause,

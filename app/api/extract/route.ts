@@ -5,6 +5,7 @@ import { extractText } from "@/lib/extract-text";
 import { callClaude } from "@/lib/anthropic";
 import { EXTRACTION_PROMPT } from "@/lib/prompts";
 import { saveDocument, generateId } from "@/lib/storage";
+import { parseJsonFromResponse } from "@/lib/parse-json";
 import { Document } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
@@ -50,8 +51,16 @@ export async function POST(request: NextRequest) {
 
     let extracted;
     try {
-      extracted = JSON.parse(extractionResult);
+      extracted = parseJsonFromResponse(extractionResult) as {
+        document_type?: string;
+        parties?: { party_1?: string; party_2?: string };
+        jurisdiction?: string;
+        governing_law?: string;
+        effective_date?: string;
+        summary?: string;
+      };
     } catch {
+      console.error("Raw Claude response:", extractionResult);
       return NextResponse.json(
         { error: "Failed to parse AI extraction results" },
         { status: 500 }

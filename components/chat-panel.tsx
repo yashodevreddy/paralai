@@ -6,10 +6,12 @@ import { Message } from "@/lib/types";
 
 interface ChatPanelProps {
   documentId: string;
+  documentName?: string;
+  documentType?: string;
   initialMessages?: Message[];
 }
 
-export default function ChatPanel({ documentId, initialMessages = [] }: ChatPanelProps) {
+export default function ChatPanel({ documentId, documentName, documentType, initialMessages = [] }: ChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -77,7 +79,13 @@ export default function ChatPanel({ documentId, initialMessages = [] }: ChatPane
     <div className="flex flex-col rounded-xl border border-gray-200 bg-white">
       <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3">
         <MessageSquare className="h-4 w-4 text-accent" />
-        <h3 className="text-sm font-semibold text-navy">Chat with Document</h3>
+        <h3 className="text-sm font-semibold text-navy">
+          {documentType && documentName
+            ? `${documentType}: ${documentName}`
+            : documentName
+              ? `Chat — ${documentName}`
+              : "Chat with Document"}
+        </h3>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4" style={{ maxHeight: "400px" }}>

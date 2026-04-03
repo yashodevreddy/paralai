@@ -2,9 +2,11 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Loader2, ArrowLeft, SearchCheck, Save } from "lucide-react";
+import { Loader2, ArrowLeft, SearchCheck, Save, Pencil, Check, X } from "lucide-react";
 import InlineEditor from "@/components/inline-editor";
-import { Document, Template } from "@/lib/types";
+import AssumptionsPanel from "@/components/assumptions-panel";
+import { Document } from "@/lib/types";
+import { parseAssumptionsAndRequired, Assumption, RequiredInfo } from "@/lib/parse-assumptions";
 
 function GenerateDetailContent() {
   const params = useParams();
@@ -19,6 +21,10 @@ function GenerateDetailContent() {
   const [saveTitle, setSaveTitle] = useState("");
   const [saveCategory, setSaveCategory] = useState("Other");
   const [showSaveForm, setShowSaveForm] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
+  const [assumptions, setAssumptions] = useState<Assumption[]>([]);
+  const [requiredInfo, setRequiredInfo] = useState<RequiredInfo[]>([]);
 
   const loadDocument = useCallback(async () => {
     try {
@@ -26,7 +32,13 @@ function GenerateDetailContent() {
       if (res.ok) {
         const data = await res.json();
         const found = (data.documents as Document[]).find((d) => d.id === id);
-        if (found) setDoc(found);
+        if (found) {
+          // Parse assumptions and required info from the text
+          const parsed = parseAssumptionsAndRequired(found.originalText);
+          setAssumptions(parsed.assumptions);
+          setRequiredInfo(parsed.requiredInfo);
+          setDoc(found);
+        }
       }
     } catch {
       // ignore
@@ -38,6 +50,23 @@ function GenerateDetailContent() {
   useEffect(() => {
     loadDocument();
   }, [loadDocument]);
+
+  const handleRename = async () => {
+    if (!doc || !renameValue.trim()) return;
+    try {
+      const res = await fetch("/api/rename", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId: doc.id, newName: renameValue.trim() }),
+      });
+      if (res.ok) {
+        setDoc((prev) => prev ? { ...prev, fileName: renameValue.trim() } : prev);
+        setIsRenaming(false);
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const handleTextUpdate = (newText: string) => {
     setDoc((prev) => (prev ? { ...prev, currentText: newText } : prev));
@@ -109,30 +138,76 @@ function GenerateDetailContent() {
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <div>
-          <h1 className="text-xl font-bold text-navy">Generated Document</h1>
+        <div className="flex-1">
+          {isRenaming ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleRename()}
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-lg font-bold text-navy focus:border-accent focus:outline-none"
+                autoFocus
+              />
+              <button onClick={handleRename} className="rounded p-1 text-green-600 hover:bg-green-50">
+                <Check className="h-4 w-4" />
+              </button>
+              <button onClick={() => setIsRenaming(false)} className="rounded p-1 text-gray-400 hover:bg-gray-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-navy">{doc.fileName}</h1>
+              <button
+                onClick={() => { setRenameValue(doc.fileName); setIsRenaming(true); }}
+                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-navy"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+            </div>
+          )}
           <p className="text-sm text-gray-500">
             {doc.documentType} — Path {generationPath}
           </p>
         </div>
       </div>
 
-      {/* Inline Editor */}
-      <InlineEditor
-        documentId={doc.id}
-        originalText={doc.originalText}
-        currentText={doc.currentText}
-        onTextUpdate={handleTextUpdate}
-      />
+      {/* Two-column layout: editor left, assumptions right */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-4">
+          {/* Inline Editor */}
+          <InlineEditor
+            documentId={doc.id}
+            originalText={doc.originalText}
+            currentText={doc.currentText}
+            onTextUpdate={handleTextUpdate}
+          />
 
-      {/* Bridge 2: Analyse */}
-      <button
-        onClick={handleAnalyse}
-        className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
-      >
-        <SearchCheck className="h-4 w-4" />
-        Analyse This Document
-      </button>
+          {/* Bridge 2: Analyse */}
+          <button
+            onClick={handleAnalyse}
+            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+          >
+            <SearchCheck className="h-4 w-4" />
+            Analyse This Document
+          </button>
+        </div>
+
+        {/* Right sidebar: Assumptions & Required Info */}
+        {(assumptions.length > 0 || requiredInfo.length > 0) && (
+          <div className="lg:col-span-1">
+            <div className="sticky top-24">
+              <AssumptionsPanel
+                assumptions={assumptions}
+                requiredInfo={requiredInfo}
+                onAssumptionsChange={setAssumptions}
+                onRequiredChange={setRequiredInfo}
+              />
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Path B: Save as Template */}
       {generationPath === "B" && (
