@@ -13,6 +13,7 @@ interface ChangeBlock {
 
 interface InlineEditorProps {
   documentId: string;
+  documentName?: string;
   originalText: string;
   currentText: string;
   onTextUpdate: (newText: string) => void;
@@ -150,6 +151,7 @@ function htmlToPlainText(element: HTMLElement): string {
 
 export default function InlineEditor({
   documentId,
+  documentName,
   originalText,
   currentText,
   onTextUpdate,
@@ -279,7 +281,8 @@ export default function InlineEditor({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = format === "docx" ? "document.docx" : "document.pdf";
+      const baseName = (documentName || "document").replace(/\.[^.]+$/, "");
+      a.download = format === "docx" ? `${baseName}.docx` : `${baseName}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

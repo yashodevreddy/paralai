@@ -225,6 +225,7 @@ export default function ReviewDetailPage() {
       {showEditor && (
         <InlineEditor
           documentId={doc.id}
+          documentName={doc.fileName}
           originalText={doc.originalText}
           currentText={doc.currentText}
           onTextUpdate={handleTextUpdate}

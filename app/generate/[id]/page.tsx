@@ -179,6 +179,7 @@ function GenerateDetailContent() {
           {/* Inline Editor */}
           <InlineEditor
             documentId={doc.id}
+            documentName={doc.fileName}
             originalText={doc.originalText}
             currentText={doc.currentText}
             onTextUpdate={handleTextUpdate}

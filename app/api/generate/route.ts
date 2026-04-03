@@ -84,12 +84,23 @@ ${description}`;
       );
 
       docType = prefilledContext?.documentType || "Generated Document";
-      // Ask Claude to generate a short title from the description
+      // Ask Claude to generate a structured title from the description
       try {
         const titleResult = await callClaude(
-          "Generate a short professional document title (max 6 words) for a legal document based on the description below. Return ONLY the title text, nothing else. No quotes, no explanation.",
+          `Generate a document title in this exact format: {Document Type} - {3-4 word descriptor}
+
+The document type should be a standard legal abbreviation or short name (e.g., NDA, Service Agreement, Employment Agreement, Shareholder Agreement, MoU, PoA).
+The descriptor should identify what makes this specific document unique — parties, subject, or purpose.
+
+Examples:
+- NDA - Mutual TechCorp Partnership
+- Service Agreement - Cloud Hosting SaaS
+- Employment Agreement - Senior Developer Offer
+- Shareholder Agreement - Series A Funding
+
+Return ONLY the title. No quotes, no explanation, no extra text.`,
           [{ role: "user", content: description }],
-          50
+          60
         );
         docName = titleResult.trim().replace(/["']/g, "") || "Generated Document";
       } catch {
