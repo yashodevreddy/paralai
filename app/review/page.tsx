@@ -57,6 +57,7 @@ export default function ReviewPage() {
                 documentType={doc.documentType}
                 riskLevel={doc.riskLevel}
                 createdAt={doc.createdAt}
+                onDelete={(deletedId) => setDocuments((prev) => prev.filter((d) => d.id !== deletedId))}
               />
             ))}
           </div>
