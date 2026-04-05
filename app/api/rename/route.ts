@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDocument, saveDocument } from "@/lib/storage";
+import { cleanDisplayName } from "@/lib/clean-name";
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    doc.fileName = newName.trim();
+    doc.fileName = cleanDisplayName(newName);
     saveDocument(doc);
 
     return NextResponse.json({ success: true, fileName: doc.fileName });

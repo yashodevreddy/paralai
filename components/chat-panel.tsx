@@ -3,20 +3,13 @@
 import { useState, useRef, useEffect } from "react";
 import { Send, MessageSquare, Loader2 } from "lucide-react";
 import { Message } from "@/lib/types";
+import { cleanDisplayName } from "@/lib/clean-name";
 
 interface ChatPanelProps {
   documentId: string;
   documentName?: string;
   documentType?: string;
   initialMessages?: Message[];
-}
-
-function cleanDisplayName(name: string): string {
-  const clean = name
-    .replace(/^\d{10,}-/, "").replace(/\*\*/g, "").replace(/\*/g, "")
-    .replace(/\|/g, "").replace(/^#+\s*/gm, "").replace(/`/g, "")
-    .replace(/---/g, "").replace(/\.[^.]+$/, "").replace(/\s{2,}/g, " ").trim();
-  return clean || name;
 }
 
 export default function ChatPanel({ documentId, documentName, documentType, initialMessages = [] }: ChatPanelProps) {

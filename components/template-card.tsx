@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FileCode, Tag, Variable } from "lucide-react";
+import { cleanDisplayName } from "@/lib/clean-name";
 
 interface TemplateCardProps {
   id: string;
@@ -33,7 +34,7 @@ export default function TemplateCard({
           <FileCode className="mt-0.5 h-5 w-5 text-accent" />
           <div className="flex-1">
             <p className="text-sm font-medium text-navy group-hover:text-accent">
-              {title}
+              {cleanDisplayName(title)}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span

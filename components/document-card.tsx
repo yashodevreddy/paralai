@@ -2,21 +2,7 @@
 
 import Link from "next/link";
 import { FileText, Clock } from "lucide-react";
-
-function cleanDisplayName(name: string): string {
-  let clean = name
-    .replace(/^\d{10,}-/, "")       // strip timestamp prefix (e.g., 1775192909491-)
-    .replace(/\*\*/g, "")           // strip bold markers
-    .replace(/\*/g, "")             // strip italic markers
-    .replace(/\|/g, "")             // strip pipe characters
-    .replace(/^#+\s*/gm, "")        // strip heading markers
-    .replace(/`/g, "")              // strip backticks
-    .replace(/---/g, "")            // strip horizontal rules
-    .replace(/\.[^.]+$/, "")        // strip file extension
-    .replace(/\s{2,}/g, " ")        // collapse whitespace
-    .trim();
-  return clean || name;
-}
+import { cleanDisplayName } from "@/lib/clean-name";
 
 interface DocumentCardProps {
   id: string;

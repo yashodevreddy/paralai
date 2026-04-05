@@ -2,19 +2,13 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Loader2, ArrowLeft, SearchCheck, Save, Pencil, Check, X } from "lucide-react";
+import { Loader2, ArrowLeft, SearchCheck, Save, Pencil } from "lucide-react";
 import InlineEditor from "@/components/inline-editor";
 import AssumptionsPanel from "@/components/assumptions-panel";
+import RenameModal from "@/components/rename-modal";
 import { Document } from "@/lib/types";
+import { cleanDisplayName } from "@/lib/clean-name";
 import { parseAssumptionsAndRequired, Assumption, RequiredInfo } from "@/lib/parse-assumptions";
-
-function cleanDisplayName(name: string): string {
-  const clean = name
-    .replace(/^\d{10,}-/, "").replace(/\*\*/g, "").replace(/\*/g, "")
-    .replace(/\|/g, "").replace(/^#+\s*/gm, "").replace(/`/g, "")
-    .replace(/---/g, "").replace(/\.[^.]+$/, "").replace(/\s{2,}/g, " ").trim();
-  return clean || name;
-}
 
 function GenerateDetailContent() {
   const params = useParams();
@@ -29,8 +23,7 @@ function GenerateDetailContent() {
   const [saveTitle, setSaveTitle] = useState("");
   const [saveCategory, setSaveCategory] = useState("Other");
   const [showSaveForm, setShowSaveForm] = useState(false);
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [renameValue, setRenameValue] = useState("");
+  const [showRenameModal, setShowRenameModal] = useState(false);
   const [assumptions, setAssumptions] = useState<Assumption[]>([]);
   const [requiredInfo, setRequiredInfo] = useState<RequiredInfo[]>([]);
 
@@ -59,17 +52,17 @@ function GenerateDetailContent() {
     loadDocument();
   }, [loadDocument]);
 
-  const handleRename = async () => {
-    if (!doc || !renameValue.trim()) return;
+  const handleRename = async (newName: string) => {
+    if (!doc) return;
     try {
       const res = await fetch("/api/rename", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId: doc.id, newName: renameValue.trim() }),
+        body: JSON.stringify({ documentId: doc.id, newName }),
       });
       if (res.ok) {
-        setDoc((prev) => prev ? { ...prev, fileName: renameValue.trim() } : prev);
-        setIsRenaming(false);
+        setDoc((prev) => prev ? { ...prev, fileName: newName } : prev);
+        setShowRenameModal(false);
       }
     } catch {
       // ignore
@@ -155,36 +148,17 @@ function GenerateDetailContent() {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div className="flex-1">
-          {isRenaming ? (
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={renameValue}
-                onChange={(e) => setRenameValue(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleRename()}
-                className="rounded-lg border border-gray-300 px-3 py-1.5 text-lg font-bold text-navy focus:border-accent focus:outline-none"
-                autoFocus
-              />
-              <button onClick={handleRename} className="rounded p-1 text-green-600 hover:bg-green-50">
-                <Check className="h-4 w-4" />
-              </button>
-              <button onClick={() => setIsRenaming(false)} className="rounded p-1 text-gray-400 hover:bg-gray-100">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-navy">{cleanDisplayName(doc.fileName)}</h1>
-              <button
-                onClick={() => { setRenameValue(doc.fileName); setIsRenaming(true); }}
-                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-navy"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            </div>
-          )}
+          <div className="group/title flex items-center gap-2">
+            <h1 className="text-xl font-bold text-navy">{cleanDisplayName(doc.fileName)}</h1>
+            <button
+              onClick={() => setShowRenameModal(true)}
+              className="rounded p-1 text-transparent transition-colors group-hover/title:text-gray-400 group-hover/title:hover:text-navy"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </div>
           <p className="text-sm text-gray-500">
-            {doc.documentType} — Path {generationPath}
+            {cleanDisplayName(doc.documentType)} — Path {generationPath}
           </p>
         </div>
       </div>
@@ -225,6 +199,13 @@ function GenerateDetailContent() {
           </div>
         )}
       </div>
+
+      <RenameModal
+        isOpen={showRenameModal}
+        currentName={doc.fileName}
+        onSave={handleRename}
+        onClose={() => setShowRenameModal(false)}
+      />
 
       {/* Path B: Save as Template */}
       {generationPath === "B" && (

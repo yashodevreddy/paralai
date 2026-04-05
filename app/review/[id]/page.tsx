@@ -2,20 +2,14 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, Edit3, Wand2, ArrowLeft, SearchCheck, Pencil, Check, X } from "lucide-react";
+import { Loader2, Edit3, Wand2, ArrowLeft, SearchCheck, Pencil } from "lucide-react";
 import ExtractionPanel from "@/components/extraction-panel";
 import RiskSummary from "@/components/risk-summary";
 import ChatPanel from "@/components/chat-panel";
 import InlineEditor from "@/components/inline-editor";
+import RenameModal from "@/components/rename-modal";
 import { Document } from "@/lib/types";
-
-function cleanDisplayName(name: string): string {
-  const clean = name
-    .replace(/^\d{10,}-/, "").replace(/\*\*/g, "").replace(/\*/g, "")
-    .replace(/\|/g, "").replace(/^#+\s*/gm, "").replace(/`/g, "")
-    .replace(/---/g, "").replace(/\.[^.]+$/, "").replace(/\s{2,}/g, " ").trim();
-  return clean || name;
-}
+import { cleanDisplayName } from "@/lib/clean-name";
 
 export default function ReviewDetailPage() {
   const params = useParams();
@@ -28,8 +22,7 @@ export default function ReviewDetailPage() {
   const [showEditor, setShowEditor] = useState(false);
   const [focusPrompt, setFocusPrompt] = useState("");
   const [showFocusInput, setShowFocusInput] = useState(true);
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [renameValue, setRenameValue] = useState("");
+  const [showRenameModal, setShowRenameModal] = useState(false);
 
   const loadDocument = useCallback(async () => {
     try {
@@ -74,17 +67,17 @@ export default function ReviewDetailPage() {
     }
   };
 
-  const handleRename = async () => {
-    if (!doc || !renameValue.trim()) return;
+  const handleRename = async (newName: string) => {
+    if (!doc) return;
     try {
       const res = await fetch("/api/rename", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId: doc.id, newName: renameValue.trim() }),
+        body: JSON.stringify({ documentId: doc.id, newName }),
       });
       if (res.ok) {
-        setDoc((prev) => prev ? { ...prev, fileName: renameValue.trim() } : prev);
-        setIsRenaming(false);
+        setDoc((prev) => prev ? { ...prev, fileName: newName } : prev);
+        setShowRenameModal(false);
       }
     } catch {
       // ignore
@@ -142,35 +135,16 @@ export default function ReviewDetailPage() {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div className="flex-1">
-          {isRenaming ? (
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={renameValue}
-                onChange={(e) => setRenameValue(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleRename()}
-                className="rounded-lg border border-gray-300 px-3 py-1.5 text-lg font-bold text-navy focus:border-accent focus:outline-none"
-                autoFocus
-              />
-              <button onClick={handleRename} className="rounded p-1 text-green-600 hover:bg-green-50">
-                <Check className="h-4 w-4" />
-              </button>
-              <button onClick={() => setIsRenaming(false)} className="rounded p-1 text-gray-400 hover:bg-gray-100">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-navy">{cleanDisplayName(doc.fileName)}</h1>
-              <button
-                onClick={() => { setRenameValue(doc.fileName); setIsRenaming(true); }}
-                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-navy"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-          <p className="text-sm text-gray-500">{doc.documentType}</p>
+          <div className="group/title flex items-center gap-2">
+            <h1 className="text-xl font-bold text-navy">{cleanDisplayName(doc.fileName)}</h1>
+            <button
+              onClick={() => setShowRenameModal(true)}
+              className="rounded p-1 text-transparent transition-colors group-hover/title:text-gray-400 group-hover/title:hover:text-navy"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <p className="text-sm text-gray-500">{cleanDisplayName(doc.documentType)}</p>
         </div>
       </div>
 
@@ -270,6 +244,13 @@ export default function ReviewDetailPage() {
           Analyse This Document
         </button>
       )}
+
+      <RenameModal
+        isOpen={showRenameModal}
+        currentName={doc.fileName}
+        onSave={handleRename}
+        onClose={() => setShowRenameModal(false)}
+      />
     </div>
   );
 }

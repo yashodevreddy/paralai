@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, FileCode, Tag, Variable, ArrowRight } from "lucide-react";
 import { Template } from "@/lib/types";
+import { cleanDisplayName } from "@/lib/clean-name";
 
 export default function TemplateDetailPage() {
   const params = useParams();
@@ -57,7 +58,7 @@ export default function TemplateDetailPage() {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-xl font-bold text-navy">{template.title}</h1>
+          <h1 className="text-xl font-bold text-navy">{cleanDisplayName(template.title)}</h1>
           <p className="text-sm text-gray-500">Version {template.version}</p>
         </div>
       </div>
