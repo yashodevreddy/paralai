@@ -105,22 +105,20 @@ ${description}`;
       // Ask Claude to generate a structured title from the description
       try {
         const titleResult = await callClaude(
-          `Generate a document title in this exact format: {Document Type} - {3-4 word descriptor}
+          `Generate a document title. Maximum 8 words total. Format: {Type} - {3-4 word descriptor}
 
-The document type should be a standard legal abbreviation or short name (e.g., NDA, Service Agreement, Employment Agreement, Shareholder Agreement, MoU, PoA).
-The descriptor should identify what makes this specific document unique — parties, subject, or purpose.
+Use short type names: NDA, Service Agreement, Employment Agreement, MoU, PoA, Shareholder Agreement.
+The descriptor should identify parties or purpose.
 
-Examples:
-- NDA - Mutual TechCorp Partnership
-- Service Agreement - Cloud Hosting SaaS
-- Employment Agreement - Senior Developer Offer
-- Shareholder Agreement - Series A Funding
+Examples: NDA - Mutual TechCorp Partnership | Employment Agreement - Senior Developer Offer
 
-Return ONLY the title. No quotes, no explanation, no extra text.`,
+Return ONLY the title. Nothing else.`,
           [{ role: "user", content: description }],
-          60
+          25
         );
-        docName = titleResult.trim().replace(/["']/g, "") || "Generated Document";
+        const firstLine = titleResult.trim().split("\n")[0].replace(/["']/g, "");
+        const words = firstLine.split(/\s+/).slice(0, 8).join(" ");
+        docName = words || "Generated Document";
       } catch {
         docName = "Generated Document";
       }
