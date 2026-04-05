@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, Edit3, Wand2, ArrowLeft, SearchCheck, Pencil } from "lucide-react";
+import { Loader2, Wand2, ArrowLeft, SearchCheck, Pencil } from "lucide-react";
 import ExtractionPanel from "@/components/extraction-panel";
 import RiskSummary from "@/components/risk-summary";
 import ChatPanel from "@/components/chat-panel";
@@ -19,7 +19,6 @@ export default function ReviewDetailPage() {
   const [doc, setDoc] = useState<Document | null>(null);
   const [loading, setLoading] = useState(true);
   const [analysing, setAnalysing] = useState(false);
-  const [showEditor, setShowEditor] = useState(false);
   const [focusPrompt, setFocusPrompt] = useState("");
   const [showFocusInput, setShowFocusInput] = useState(true);
   const [showRenameModal, setShowRenameModal] = useState(false);
@@ -188,51 +187,28 @@ export default function ReviewDetailPage() {
         </div>
       )}
 
-      {/* Document Preview (before analysis / before editor is opened) */}
-      {!showEditor && !doc.riskLevel && doc.currentText && (
-        <div className="rounded-xl border border-gray-200 bg-white">
-          <div className="border-b border-gray-100 px-4 py-2.5">
-            <h3 className="text-sm font-semibold text-navy">Document Preview</h3>
-          </div>
-          <div className="max-h-[500px] overflow-y-auto px-8 py-6 text-sm text-gray-800 whitespace-pre-wrap" style={{ fontFamily: "'Times New Roman', 'Georgia', serif", lineHeight: "1.7" }}>
-            {doc.currentText}
-          </div>
-        </div>
-      )}
+      {/* Inline Editor — always visible */}
+      <InlineEditor
+        documentId={doc.id}
+        documentName={doc.fileName}
+        originalText={doc.originalText}
+        currentText={doc.currentText}
+        onTextUpdate={handleTextUpdate}
+      />
 
       {/* Action Buttons */}
-      {!showEditor && (
-        <div className="flex gap-3">
-          <button
-            onClick={() => setShowEditor(true)}
-            className="flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent/90"
-          >
-            <Edit3 className="h-4 w-4" />
-            Edit Document
-          </button>
-          <button
-            onClick={handleGenerateOurVersion}
-            className="flex items-center gap-2 rounded-lg border border-accent px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent/5"
-          >
-            <Wand2 className="h-4 w-4" />
-            Generate Our Version
-          </button>
-        </div>
-      )}
+      <div className="flex gap-3">
+        <button
+          onClick={handleGenerateOurVersion}
+          className="flex items-center gap-2 rounded-lg border border-accent px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent/5"
+        >
+          <Wand2 className="h-4 w-4" />
+          Generate Our Version
+        </button>
+      </div>
 
       {/* Chat Panel */}
       <ChatPanel documentId={doc.id} documentName={doc.fileName} documentType={doc.documentType} />
-
-      {/* Inline Editor */}
-      {showEditor && (
-        <InlineEditor
-          documentId={doc.id}
-          documentName={doc.fileName}
-          originalText={doc.originalText}
-          currentText={doc.currentText}
-          onTextUpdate={handleTextUpdate}
-        />
-      )}
 
       {/* Bridge 2: Analyse generated/edited document */}
       {doc.originalText !== doc.currentText && (

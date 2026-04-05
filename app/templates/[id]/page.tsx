@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, FileCode, Tag, Variable, ArrowRight } from "lucide-react";
 import { Template } from "@/lib/types";
 import { cleanDisplayName } from "@/lib/clean-name";
+import { markdownToHtml } from "@/lib/markdown-render";
 
 export default function TemplateDetailPage() {
   const params = useParams();
@@ -101,13 +102,20 @@ export default function TemplateDetailPage() {
       )}
 
       {/* Template Text */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6">
-        <h3 className="mb-3 text-sm font-semibold text-navy">Template Content</h3>
-        <div className="max-h-96 overflow-y-auto rounded-lg bg-gray-50 p-4">
-          <pre className="whitespace-pre-wrap font-mono text-sm text-gray-700">
-            {template.originalText}
-          </pre>
+      <div className="rounded-xl border border-gray-200 bg-white">
+        <div className="border-b border-gray-100 px-4 py-2.5">
+          <h3 className="text-sm font-semibold text-navy">Template Content</h3>
         </div>
+        <div
+          className="prose prose-sm max-w-none px-8 py-6 max-h-[600px] overflow-y-auto"
+          style={{
+            fontFamily: "'Times New Roman', 'Georgia', serif",
+            fontSize: "14px",
+            lineHeight: "1.7",
+            color: "#1a2744",
+          }}
+          dangerouslySetInnerHTML={{ __html: markdownToHtml(template.originalText) }}
+        />
       </div>
 
       {/* Use This Template */}

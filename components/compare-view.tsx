@@ -69,9 +69,10 @@ export default function CompareView({ originalText, currentText }: CompareViewPr
             {diff.map((line, i) => (
               <div
                 key={i}
-                className={`px-2 py-0.5 text-sm font-mono ${
+                className={`px-2 py-0.5 text-sm ${
                   line.changed ? "bg-red-50 text-red-800 line-through" : "text-gray-700"
                 }`}
+                style={{ fontFamily: "'Times New Roman', 'Georgia', serif" }}
               >
                 {line.original || "\u00A0"}
               </div>
@@ -83,9 +84,10 @@ export default function CompareView({ originalText, currentText }: CompareViewPr
             {diff.map((line, i) => (
               <div
                 key={i}
-                className={`px-2 py-0.5 text-sm font-mono ${
+                className={`px-2 py-0.5 text-sm ${
                   line.changed ? "bg-yellow-100 text-navy font-medium" : "text-gray-700"
                 }`}
+                style={{ fontFamily: "'Times New Roman', 'Georgia', serif" }}
               >
                 {line.current || "\u00A0"}
               </div>
