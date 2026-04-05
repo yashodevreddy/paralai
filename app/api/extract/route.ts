@@ -67,10 +67,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Build structured title: TYPE - descriptor
+    let structuredName = file.name;
+    const docTypeRaw = extracted.document_type || "";
+    const p1 = extracted.parties?.party_1 || "";
+    const p2 = extracted.parties?.party_2 || "";
+    if (docTypeRaw) {
+      // Shorten common types via substring matching
+      const typeAbbrevs: [string, string][] = [
+        ["non-disclosure", "NDA"],
+        ["nda", "NDA"],
+        ["memorandum of understanding", "MoU"],
+        ["mou", "MoU"],
+        ["power of attorney", "PoA"],
+        ["poa", "PoA"],
+        ["service agreement", "Service Agreement"],
+        ["employment agreement", "Employment Agreement"],
+        ["shareholder agreement", "Shareholder Agreement"],
+        ["lease", "Lease Agreement"],
+        ["loan", "Loan Agreement"],
+        ["partnership", "Partnership Agreement"],
+      ];
+      const lower = docTypeRaw.toLowerCase();
+      const shortType = typeAbbrevs.find(([key]) => lower.includes(key))?.[1] || docTypeRaw;
+      const partyDesc = [p1, p2].filter(Boolean).map(p => p.split(/\s+/).slice(0, 2).join(" ")).join(" & ");
+      structuredName = partyDesc ? `${shortType} - ${partyDesc}` : shortType;
+    }
+
     const now = new Date().toISOString();
     const doc: Document = {
       id: generateId(),
-      fileName: file.name,
+      fileName: structuredName,
       filePath: filePath,
       originalText: text,
       currentText: text,

@@ -16,6 +16,7 @@ function GenerateContent() {
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
   const [description, setDescription] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [descriptionError, setDescriptionError] = useState("");
   const [prefilledContext, setPrefilledContext] = useState<ExtractedContext | null>(null);
 
   // Handle Bridge 1 and URL params
@@ -90,6 +91,17 @@ function GenerateContent() {
   }, [selectedTemplateId, templates, prefilledContext]);
 
   const handleGenerate = async () => {
+    if (selectedPath === "B") {
+      if (!description.trim()) {
+        setDescriptionError("Please describe the document you need.");
+        return;
+      }
+      if (description.trim().length < 20) {
+        setDescriptionError("Please provide at least 20 characters so the AI can generate a useful document.");
+        return;
+      }
+      setDescriptionError("");
+    }
     setIsGenerating(true);
     try {
       const body: Record<string, unknown> = {
@@ -302,11 +314,14 @@ function GenerateContent() {
             </p>
             <textarea
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => { setDescription(e.target.value); setDescriptionError(""); }}
               placeholder='Example: "I need a non-disclosure agreement between Tata Motors Ltd and a prospective vendor. The NDA should be mutual, valid for 3 years, with jurisdiction in Mumbai courts."'
               rows={6}
-              className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy placeholder-gray-400 focus:border-accent focus:outline-none"
+              className={`w-full resize-y rounded-lg border px-3 py-2 text-sm text-navy placeholder-gray-400 focus:outline-none ${descriptionError ? "border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-gray-300 focus:border-accent"}`}
             />
+            {descriptionError && (
+              <p className="mt-1 text-xs text-red-600">{descriptionError}</p>
+            )}
             <button
               onClick={handleGenerate}
               disabled={isGenerating || !description.trim()}

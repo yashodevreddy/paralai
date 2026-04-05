@@ -11,7 +11,17 @@ interface ChatPanelProps {
   initialMessages?: Message[];
 }
 
+function cleanDisplayName(name: string): string {
+  const clean = name
+    .replace(/^\d{10,}-/, "").replace(/\*\*/g, "").replace(/\*/g, "")
+    .replace(/\|/g, "").replace(/^#+\s*/gm, "").replace(/`/g, "")
+    .replace(/---/g, "").replace(/\.[^.]+$/, "").replace(/\s{2,}/g, " ").trim();
+  return clean || name;
+}
+
 export default function ChatPanel({ documentId, documentName, documentType, initialMessages = [] }: ChatPanelProps) {
+  const cleanName = documentName ? cleanDisplayName(documentName) : undefined;
+  const cleanType = documentType ? cleanDisplayName(documentType) : undefined;
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -80,10 +90,10 @@ export default function ChatPanel({ documentId, documentName, documentType, init
       <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3">
         <MessageSquare className="h-4 w-4 text-accent" />
         <h3 className="text-sm font-semibold text-navy">
-          {documentType && documentName
-            ? `${documentType}: ${documentName}`
-            : documentName
-              ? `Chat — ${documentName}`
+          {cleanType && cleanName
+            ? `${cleanType}: ${cleanName}`
+            : cleanName
+              ? `Chat — ${cleanName}`
               : "Chat with Document"}
         </h3>
       </div>

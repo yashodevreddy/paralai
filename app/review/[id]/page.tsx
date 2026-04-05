@@ -9,6 +9,14 @@ import ChatPanel from "@/components/chat-panel";
 import InlineEditor from "@/components/inline-editor";
 import { Document } from "@/lib/types";
 
+function cleanDisplayName(name: string): string {
+  const clean = name
+    .replace(/^\d{10,}-/, "").replace(/\*\*/g, "").replace(/\*/g, "")
+    .replace(/\|/g, "").replace(/^#+\s*/gm, "").replace(/`/g, "")
+    .replace(/---/g, "").replace(/\.[^.]+$/, "").replace(/\s{2,}/g, " ").trim();
+  return clean || name;
+}
+
 export default function ReviewDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -110,8 +118,16 @@ export default function ReviewDetailPage() {
 
   if (!doc) {
     return (
-      <div className="py-20 text-center">
-        <p className="text-gray-500">Document not found</p>
+      <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
+        <p className="text-lg font-semibold text-navy">Document not found</p>
+        <p className="mt-1 text-sm text-gray-400">This document may have been deleted or the link is invalid.</p>
+        <button
+          onClick={() => router.push("/review")}
+          className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/90"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Review
+        </button>
       </div>
     );
   }
@@ -145,7 +161,7 @@ export default function ReviewDetailPage() {
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-navy">{doc.fileName}</h1>
+              <h1 className="text-xl font-bold text-navy">{cleanDisplayName(doc.fileName)}</h1>
               <button
                 onClick={() => { setRenameValue(doc.fileName); setIsRenaming(true); }}
                 className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-navy"
@@ -198,8 +214,20 @@ export default function ReviewDetailPage() {
         </div>
       )}
 
+      {/* Document Preview (before analysis / before editor is opened) */}
+      {!showEditor && !doc.riskLevel && doc.currentText && (
+        <div className="rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 px-4 py-2.5">
+            <h3 className="text-sm font-semibold text-navy">Document Preview</h3>
+          </div>
+          <div className="max-h-[500px] overflow-y-auto px-8 py-6 text-sm text-gray-800 whitespace-pre-wrap" style={{ fontFamily: "'Times New Roman', 'Georgia', serif", lineHeight: "1.7" }}>
+            {doc.currentText}
+          </div>
+        </div>
+      )}
+
       {/* Action Buttons */}
-      {!showEditor && doc.riskLevel && (
+      {!showEditor && (
         <div className="flex gap-3">
           <button
             onClick={() => setShowEditor(true)}

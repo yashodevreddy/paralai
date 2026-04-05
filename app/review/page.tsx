@@ -16,7 +16,9 @@ export default function ReviewPage() {
         const res = await fetch("/api/documents");
         if (res.ok) {
           const data = await res.json();
-          setDocuments(data.documents || []);
+          const docs = (data.documents || []) as Document[];
+          docs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          setDocuments(docs);
         }
       } catch {
         // ignore

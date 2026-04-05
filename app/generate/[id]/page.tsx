@@ -8,6 +8,14 @@ import AssumptionsPanel from "@/components/assumptions-panel";
 import { Document } from "@/lib/types";
 import { parseAssumptionsAndRequired, Assumption, RequiredInfo } from "@/lib/parse-assumptions";
 
+function cleanDisplayName(name: string): string {
+  const clean = name
+    .replace(/^\d{10,}-/, "").replace(/\*\*/g, "").replace(/\*/g, "")
+    .replace(/\|/g, "").replace(/^#+\s*/gm, "").replace(/`/g, "")
+    .replace(/---/g, "").replace(/\.[^.]+$/, "").replace(/\s{2,}/g, " ").trim();
+  return clean || name;
+}
+
 function GenerateDetailContent() {
   const params = useParams();
   const router = useRouter();
@@ -123,8 +131,16 @@ function GenerateDetailContent() {
 
   if (!doc) {
     return (
-      <div className="py-20 text-center">
-        <p className="text-gray-500">Document not found</p>
+      <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
+        <p className="text-lg font-semibold text-navy">Document not found</p>
+        <p className="mt-1 text-sm text-gray-400">This document may have been deleted or the link is invalid.</p>
+        <button
+          onClick={() => router.push("/generate")}
+          className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/90"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Generate
+        </button>
       </div>
     );
   }
@@ -158,7 +174,7 @@ function GenerateDetailContent() {
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-navy">{doc.fileName}</h1>
+              <h1 className="text-xl font-bold text-navy">{cleanDisplayName(doc.fileName)}</h1>
               <button
                 onClick={() => { setRenameValue(doc.fileName); setIsRenaming(true); }}
                 className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-navy"

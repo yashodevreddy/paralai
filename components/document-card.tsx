@@ -3,6 +3,21 @@
 import Link from "next/link";
 import { FileText, Clock } from "lucide-react";
 
+function cleanDisplayName(name: string): string {
+  let clean = name
+    .replace(/^\d{10,}-/, "")       // strip timestamp prefix (e.g., 1775192909491-)
+    .replace(/\*\*/g, "")           // strip bold markers
+    .replace(/\*/g, "")             // strip italic markers
+    .replace(/\|/g, "")             // strip pipe characters
+    .replace(/^#+\s*/gm, "")        // strip heading markers
+    .replace(/`/g, "")              // strip backticks
+    .replace(/---/g, "")            // strip horizontal rules
+    .replace(/\.[^.]+$/, "")        // strip file extension
+    .replace(/\s{2,}/g, " ")        // collapse whitespace
+    .trim();
+  return clean || name;
+}
+
 interface DocumentCardProps {
   id: string;
   fileName: string;
@@ -33,7 +48,7 @@ export default function DocumentCard({
             <FileText className="mt-0.5 h-5 w-5 text-accent" />
             <div>
               <p className="text-sm font-medium text-navy group-hover:text-accent">
-                {fileName}
+                {cleanDisplayName(fileName)}
               </p>
               <p className="mt-0.5 text-xs text-gray-500">
                 {documentType || "Unclassified"}

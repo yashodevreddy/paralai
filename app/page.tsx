@@ -47,7 +47,9 @@ export default function Dashboard() {
         ]);
         if (docsRes.ok) {
           const data = await docsRes.json();
-          setDocuments(data.documents || []);
+          const docs = (data.documents || []) as Document[];
+          docs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          setDocuments(docs);
         }
         if (tmplRes.ok) {
           const data = await tmplRes.json();

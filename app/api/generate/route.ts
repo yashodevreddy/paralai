@@ -54,7 +54,25 @@ After the document, add a section called --- QUALITY CHECK --- listing any issue
       );
 
       docType = template.category;
-      docName = template.title;
+      // Build structured title: TYPE - descriptor from template + variables
+      const typeAbbrevs: [string, string][] = [
+        ["non-disclosure", "NDA"],
+        ["nda", "NDA"],
+        ["memorandum of understanding", "MoU"],
+        ["mou", "MoU"],
+        ["power of attorney", "PoA"],
+        ["poa", "PoA"],
+        ["service agreement", "Service Agreement"],
+        ["employment", "Employment Agreement"],
+        ["shareholder", "Shareholder Agreement"],
+        ["lease", "Lease Agreement"],
+        ["loan", "Loan Agreement"],
+        ["partnership", "Partnership Agreement"],
+      ];
+      const catLower = template.category.toLowerCase();
+      const shortType = typeAbbrevs.find(([key]) => catLower.includes(key))?.[1] || template.category;
+      const varValues = variables ? Object.values(variables).filter(Boolean).slice(0, 2).map(v => String(v).split(/\s+/).slice(0, 2).join(" ")) : [];
+      docName = varValues.length > 0 ? `${shortType} - ${varValues.join(" & ")}` : `${shortType} - ${template.title}`;
     } else if (generationPath === "B") {
       // Path B: Free-form description
       if (!description) {
