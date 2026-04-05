@@ -1,9 +1,24 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FileText, PenTool, Loader2, ArrowRight } from "lucide-react";
+import { FileText, PenTool, Loader2, ArrowRight, Send, Wand2 } from "lucide-react";
 import { Template, ExtractedContext } from "@/lib/types";
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** Strip markdown formatting so chat text reads as clean plain text */
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, "$1")   // **bold** → bold
+    .replace(/\*([^*]+)\*/g, "$1")        // *italic* → italic
+    .replace(/^#{1,6}\s*/gm, "")          // heading markers
+    .replace(/`([^`]+)`/g, "$1")          // inline code
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"); // [link](url) → link
+}
 
 function GenerateContent() {
   const router = useRouter();
@@ -14,10 +29,15 @@ function GenerateContent() {
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
-  const [description, setDescription] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [descriptionError, setDescriptionError] = useState("");
   const [prefilledContext, setPrefilledContext] = useState<ExtractedContext | null>(null);
+
+  // Path B chat state
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isChatting, setIsChatting] = useState(false);
+  const [readyToGenerate, setReadyToGenerate] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   // Handle Bridge 1 and URL params
   useEffect(() => {
@@ -90,18 +110,55 @@ function GenerateContent() {
     }
   }, [selectedTemplateId, templates, prefilledContext]);
 
-  const handleGenerate = async () => {
-    if (selectedPath === "B") {
-      if (!description.trim()) {
-        setDescriptionError("Please describe the document you need.");
-        return;
-      }
-      if (description.trim().length < 20) {
-        setDescriptionError("Please provide at least 20 characters so the AI can generate a useful document.");
-        return;
-      }
-      setDescriptionError("");
+  // Auto-scroll chat
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
+  // Initialize chat with AI greeting when Path B is selected
+  useEffect(() => {
+    if (selectedPath === "B" && chatMessages.length === 0) {
+      const greeting = prefilledContext
+        ? `I see you're coming from a document review. I have some context: ${prefilledContext.documentType} between ${prefilledContext.parties.party1} and ${prefilledContext.parties.party2}, jurisdiction ${prefilledContext.jurisdiction}.\n\nWould you like me to draft a similar document with these details, or would you like to change anything?`
+        : "What type of legal document do you need? Please include the parties involved, the purpose, and any specific terms you'd like.";
+      setChatMessages([{ role: "assistant", content: greeting }]);
     }
+  }, [selectedPath, prefilledContext, chatMessages.length]);
+
+  const sendChatMessage = async () => {
+    if (!chatInput.trim() || isChatting) return;
+
+    const userMessage = chatInput.trim();
+    const newMessages: ChatMessage[] = [...chatMessages, { role: "user", content: userMessage }];
+    setChatMessages(newMessages);
+    setChatInput("");
+    setIsChatting(true);
+
+    try {
+      const res = await fetch("/api/generate/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: newMessages }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Chat failed");
+      }
+
+      const data = await res.json();
+      setChatMessages([...newMessages, { role: "assistant", content: stripMarkdown(data.reply) }]);
+      if (data.readyToGenerate) {
+        setReadyToGenerate(true);
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Chat failed");
+    } finally {
+      setIsChatting(false);
+    }
+  };
+
+  const handleGenerate = async () => {
     setIsGenerating(true);
     try {
       const body: Record<string, unknown> = {
@@ -112,7 +169,11 @@ function GenerateContent() {
         body.templateId = selectedTemplateId;
         body.variables = variableValues;
       } else {
-        body.description = description;
+        // Build description from chat transcript
+        const transcript = chatMessages
+          .map((m) => `${m.role === "user" ? "Lawyer" : "Assistant"}: ${m.content}`)
+          .join("\n\n");
+        body.description = transcript;
         if (prefilledContext) {
           body.prefilledContext = prefilledContext;
         }
@@ -137,15 +198,6 @@ function GenerateContent() {
       setIsGenerating(false);
     }
   };
-
-  // Pre-fill description for Path B when coming from Bridge 1
-  useEffect(() => {
-    if (prefilledContext && selectedPath === "B" && !description) {
-      setDescription(
-        `Draft a ${prefilledContext.documentType} between ${prefilledContext.parties.party1} and ${prefilledContext.parties.party2}, governed by ${prefilledContext.governingLaw}, jurisdiction ${prefilledContext.jurisdiction}, effective ${prefilledContext.effectiveDate}.`
-      );
-    }
-  }, [prefilledContext, selectedPath, description]);
 
   return (
     <div className="space-y-6">
@@ -202,7 +254,7 @@ function GenerateContent() {
               Path B: Describe What You Need
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              Describe the document in plain English and let AI draft it with assumption markers
+              Chat with the AI to describe what you need and it will draft the complete document
             </p>
             <span className="mt-4 flex items-center gap-1 text-sm font-medium text-accent">
               Start describing
@@ -295,46 +347,116 @@ function GenerateContent() {
         </div>
       )}
 
-      {/* Path B: Free-form Description */}
+      {/* Path B: Guided Chat */}
       {selectedPath === "B" && (
         <div className="space-y-4">
           <button
-            onClick={() => setSelectedPath(null)}
+            onClick={() => {
+              setSelectedPath(null);
+              setChatMessages([]);
+              setChatInput("");
+              setReadyToGenerate(false);
+            }}
             className="text-sm text-accent hover:underline"
           >
             &larr; Back to path selection
           </button>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-6">
-            <h3 className="mb-2 text-sm font-semibold text-navy">
-              Describe the Document You Need
-            </h3>
-            <p className="mb-4 text-xs text-gray-500">
-              Describe in plain English what kind of legal document you need. Include parties, purpose, and any specific terms. The AI will draft the complete document with assumption markers.
-            </p>
-            <textarea
-              value={description}
-              onChange={(e) => { setDescription(e.target.value); setDescriptionError(""); }}
-              placeholder='Example: "I need a non-disclosure agreement between Tata Motors Ltd and a prospective vendor. The NDA should be mutual, valid for 3 years, with jurisdiction in Mumbai courts."'
-              rows={6}
-              className={`w-full resize-y rounded-lg border px-3 py-2 text-sm text-navy placeholder-gray-400 focus:outline-none ${descriptionError ? "border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-500" : "border-gray-300 focus:border-accent"}`}
-            />
-            {descriptionError && (
-              <p className="mt-1 text-xs text-red-600">{descriptionError}</p>
+          <div className="rounded-xl border border-gray-200 bg-white">
+            <div className="border-b border-gray-100 px-4 py-3">
+              <h3 className="text-sm font-semibold text-navy">
+                Tell us what you need
+              </h3>
+              <p className="text-xs text-gray-500">
+                Chat with the AI to describe your document. It will ask follow-up questions to get all the details right.
+              </p>
+            </div>
+
+            {/* Chat messages */}
+            <div className="max-h-[400px] overflow-y-auto p-4 space-y-3">
+              {chatMessages.map((msg, i) => (
+                <div
+                  key={i}
+                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                >
+                  <div
+                    className={`max-w-[80%] rounded-lg px-4 py-2.5 text-sm ${
+                      msg.role === "user"
+                        ? "bg-accent text-white"
+                        : "bg-gray-100 text-gray-800"
+                    }`}
+                    style={{ whiteSpace: "pre-wrap" }}
+                  >
+                    {msg.content}
+                  </div>
+                </div>
+              ))}
+              {isChatting && (
+                <div className="flex justify-start">
+                  <div className="rounded-lg bg-gray-100 px-4 py-2.5">
+                    <Loader2 className="h-4 w-4 animate-spin text-gray-500" />
+                  </div>
+                </div>
+              )}
+              <div ref={chatEndRef} />
+            </div>
+
+            {/* Chat input */}
+            {!readyToGenerate && (
+              <div className="border-t border-gray-100 p-3">
+                <div className="flex gap-2">
+                  <textarea
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        sendChatMessage();
+                      }
+                    }}
+                    placeholder="Describe the document you need..."
+                    rows={2}
+                    className="flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy placeholder-gray-400 focus:border-accent focus:outline-none"
+                  />
+                  <button
+                    onClick={sendChatMessage}
+                    disabled={isChatting || !chatInput.trim()}
+                    className="self-end rounded-lg bg-accent p-2.5 text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
             )}
+          </div>
+
+          {/* Generate button — appears when AI has enough info */}
+          {readyToGenerate && (
             <button
               onClick={handleGenerate}
-              disabled={isGenerating || !description.trim()}
-              className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 disabled:opacity-50"
+              disabled={isGenerating}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
             >
               {isGenerating ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
-                <ArrowRight className="h-4 w-4" />
+                <Wand2 className="h-5 w-5" />
               )}
               Generate Document
             </button>
-          </div>
+          )}
+
+          {/* Manual generate option after a few messages */}
+          {!readyToGenerate && chatMessages.filter(m => m.role === "user").length >= 2 && (
+            <button
+              onClick={handleGenerate}
+              disabled={isGenerating}
+              className="flex items-center gap-2 text-sm text-accent hover:underline"
+            >
+              <Wand2 className="h-4 w-4" />
+              I&apos;ve given enough detail — generate now
+            </button>
+          )}
         </div>
       )}
     </div>

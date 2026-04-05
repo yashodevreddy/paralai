@@ -4,11 +4,9 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft, SearchCheck, Save, Pencil } from "lucide-react";
 import InlineEditor from "@/components/inline-editor";
-import AssumptionsPanel from "@/components/assumptions-panel";
 import RenameModal from "@/components/rename-modal";
 import { Document } from "@/lib/types";
 import { cleanDisplayName } from "@/lib/clean-name";
-import { parseAssumptionsAndRequired, Assumption, RequiredInfo } from "@/lib/parse-assumptions";
 
 function GenerateDetailContent() {
   const params = useParams();
@@ -24,8 +22,6 @@ function GenerateDetailContent() {
   const [saveCategory, setSaveCategory] = useState("Other");
   const [showSaveForm, setShowSaveForm] = useState(false);
   const [showRenameModal, setShowRenameModal] = useState(false);
-  const [assumptions, setAssumptions] = useState<Assumption[]>([]);
-  const [requiredInfo, setRequiredInfo] = useState<RequiredInfo[]>([]);
 
   const loadDocument = useCallback(async () => {
     try {
@@ -34,10 +30,6 @@ function GenerateDetailContent() {
         const data = await res.json();
         const found = (data.documents as Document[]).find((d) => d.id === id);
         if (found) {
-          // Parse assumptions and required info from the text
-          const parsed = parseAssumptionsAndRequired(found.originalText);
-          setAssumptions(parsed.assumptions);
-          setRequiredInfo(parsed.requiredInfo);
           setDoc(found);
         }
       }
@@ -163,42 +155,23 @@ function GenerateDetailContent() {
         </div>
       </div>
 
-      {/* Two-column layout: editor left, assumptions right */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-4">
-          {/* Inline Editor */}
-          <InlineEditor
-            documentId={doc.id}
-            documentName={doc.fileName}
-            originalText={doc.originalText}
-            currentText={doc.currentText}
-            onTextUpdate={handleTextUpdate}
-          />
+      {/* Inline Editor */}
+      <InlineEditor
+        documentId={doc.id}
+        documentName={doc.fileName}
+        originalText={doc.originalText}
+        currentText={doc.currentText}
+        onTextUpdate={handleTextUpdate}
+      />
 
-          {/* Bridge 2: Analyse */}
-          <button
-            onClick={handleAnalyse}
-            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
-          >
-            <SearchCheck className="h-4 w-4" />
-            Analyse This Document
-          </button>
-        </div>
-
-        {/* Right sidebar: Assumptions & Required Info */}
-        {(assumptions.length > 0 || requiredInfo.length > 0) && (
-          <div className="lg:col-span-1">
-            <div className="sticky top-24">
-              <AssumptionsPanel
-                assumptions={assumptions}
-                requiredInfo={requiredInfo}
-                onAssumptionsChange={setAssumptions}
-                onRequiredChange={setRequiredInfo}
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Bridge 2: Analyse */}
+      <button
+        onClick={handleAnalyse}
+        className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+      >
+        <SearchCheck className="h-4 w-4" />
+        Analyse This Document
+      </button>
 
       <RenameModal
         isOpen={showRenameModal}

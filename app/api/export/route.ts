@@ -11,7 +11,10 @@ import {
 } from "docx";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const PDFDocument = require("pdfkit") as typeof import("pdfkit");
-import { stripAssumptionSections } from "@/lib/parse-assumptions";
+/** Strip the AI footer line from exported text */
+function stripAiFooter(text: string): string {
+  return text.replace(/\n*"?AI-generated draft[^"]*"?\s*$/i, "").trim();
+}
 
 // --- Shared helpers ---
 
@@ -177,7 +180,7 @@ export async function POST(request: NextRequest) {
     }
 
     const safeName = doc.fileName.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_\- ]/g, "") || "document";
-    const exportText = stripAssumptionSections(doc.currentText);
+    const exportText = stripAiFooter(doc.currentText);
 
     if (format === "docx") {
       const bodyParagraphs = buildDocxParagraphs(exportText);

@@ -19,8 +19,6 @@ export default function ReviewDetailPage() {
   const [doc, setDoc] = useState<Document | null>(null);
   const [loading, setLoading] = useState(true);
   const [analysing, setAnalysing] = useState(false);
-  const [focusPrompt, setFocusPrompt] = useState("");
-  const [showFocusInput, setShowFocusInput] = useState(true);
   const [showRenameModal, setShowRenameModal] = useState(false);
 
   const loadDocument = useCallback(async () => {
@@ -162,30 +160,6 @@ export default function ReviewDetailPage() {
         isLoading={analysing}
         onAnalyse={runAnalysis}
       />
-
-      {/* Focus Prompt */}
-      {showFocusInput && doc.riskLevel && (
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <p className="mb-2 text-sm text-gray-500">
-            Optional: Focus the AI on a specific area
-          </p>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={focusPrompt}
-              onChange={(e) => setFocusPrompt(e.target.value)}
-              placeholder='e.g., "check the liability cap"'
-              className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy placeholder-gray-400 focus:border-accent focus:outline-none"
-            />
-            <button
-              onClick={() => setShowFocusInput(false)}
-              className="rounded-lg bg-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-300"
-            >
-              Skip
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Inline Editor — always visible */}
       <InlineEditor

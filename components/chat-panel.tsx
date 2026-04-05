@@ -5,6 +5,16 @@ import { Send, MessageSquare, Loader2 } from "lucide-react";
 import { Message } from "@/lib/types";
 import { cleanDisplayName } from "@/lib/clean-name";
 
+/** Strip markdown so chat text reads as clean plain text */
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+}
+
 interface ChatPanelProps {
   documentId: string;
   documentName?: string;
@@ -53,7 +63,7 @@ export default function ChatPanel({ documentId, documentName, documentType, init
         ...prev,
         {
           role: "assistant",
-          content: data.response,
+          content: stripMarkdown(data.response),
           createdAt: new Date().toISOString(),
         },
       ]);

@@ -65,16 +65,6 @@ function processInlineBold(text: string): string {
 
   safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold">$1</strong>');
 
-  safe = safe.replace(
-    /\[ASSUMED:\s*([^\]]+)\]/g,
-    '<span class="bg-amber-100 text-amber-800 px-1 rounded text-xs font-mono">[ASSUMED: $1]</span>'
-  );
-
-  safe = safe.replace(
-    /\[REQUIRED:\s*([^\]]+)\]/g,
-    '<span class="bg-blue-100 text-blue-800 px-1 rounded text-xs font-mono">[REQUIRED: $1]</span>'
-  );
-
   // Highlight {{variable}} placeholders in templates
   safe = safe.replace(
     /\{\{([^}]+)\}\}/g,
