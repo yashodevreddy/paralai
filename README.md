@@ -48,7 +48,8 @@ paralai/
 │       ├── documents/delete/    # Delete document
 │       ├── templates-list/      # List templates
 │       ├── templates-upload/    # Upload templates
-│       └── templates-delete/    # Delete template
+│       ├── templates-delete/    # Delete template
+│       └── account/delete/      # Delete account (CASCADE wipes user data)
 ├── components/                  # Shared UI components
 │   ├── navigation.tsx           # Sidebar nav with theme toggle
 │   ├── theme-provider.tsx       # next-themes wrapper
@@ -69,7 +70,12 @@ paralai/
 │   ├── supabase/                # SSR + browser Supabase clients
 │   ├── extract-text.ts          # PDF & DOCX text extraction
 │   └── markdown-render.ts       # Markdown rendering helpers
-└── middleware.ts                # Supabase session refresh + security headers
+├── middleware.ts                # Supabase session refresh + security headers
+└── scripts/
+    ├── setup-db.ts              # Provision Supabase tables for a fresh project
+    ├── migrations/              # SQL migrations for existing projects
+    ├── run-e2e-tests.ts         # End-to-end functional test suite
+    └── run-security-tests.ts    # Auth, isolation & rate-limit tests
 ```
 
 ## Modules
@@ -139,6 +145,32 @@ npm start
 ## Authentication & Authorization
 
 ParaLAI uses Supabase SSR auth. Every API route calls `requireAuth(request)` and every storage query is scoped to the authenticated user's ID, so users can only see and mutate their own documents, templates, and conversations. Auth state is refreshed in `middleware.ts`, which also sets security headers (CSP, HSTS, X-Frame-Options, etc.).
+
+Inputs are validated with Zod schemas in `lib/validation.ts` (UUIDs, file types, payload shapes), and a per-user/per-route in-memory rate limiter in `lib/rate-limit.ts` returns `429` when limits are exceeded.
+
+## Database Setup
+
+For a fresh Supabase project:
+
+```bash
+npx tsx scripts/setup-db.ts
+```
+
+For existing projects, apply migrations from `scripts/migrations/` instead.
+
+## Testing
+
+Two scripted suites run against a live dev server (`npm run dev` on `localhost:3000`):
+
+```bash
+# Functional end-to-end (signup → upload → analyse → chat → edit → export → delete)
+npx tsx scripts/run-e2e-tests.ts
+
+# Security (UUID validation, cross-user isolation, rate limiting)
+npx tsx scripts/run-security-tests.ts
+```
+
+Both create throwaway users via the Supabase admin API and clean up after themselves.
 
 ## Key Design Decisions
 
