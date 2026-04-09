@@ -2,62 +2,66 @@ import { NextRequest, NextResponse } from "next/server";
 import { callClaude } from "@/lib/anthropic";
 import { EDITOR_PROMPT } from "@/lib/prompts";
 import { getDocument, saveDocument } from "@/lib/storage";
+import { editSchema, validateBody } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
-    const { documentId, instructions } = await request.json();
+    const auth = await requireAuth(request);
+    if (!auth.success) return auth.response;
 
-    if (!documentId || !instructions) {
-      return NextResponse.json(
-        { error: "documentId and instructions are required" },
-        { status: 400 }
-      );
-    }
+    const rateCheck = checkRateLimit(request, "ai");
+    if (!rateCheck.success) return rateCheck.response;
 
-    const doc = getDocument(documentId);
+    const body = await request.json();
+    const validation = validateBody(editSchema, body);
+    if (!validation.success) return validation.response;
+    const { documentId, instructions } = validation.data;
+
+    const doc = await getDocument(documentId, auth.userId);
     if (!doc) {
-      return NextResponse.json(
-        { error: "Document not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
 
     const result = await callClaude(
       EDITOR_PROMPT,
-      [
-        {
-          role: "user",
-          content: `Current document text:\n\n${doc.currentText}\n\n---\n\nInstructions:\n${instructions}`,
-        },
-      ],
-      8000
+      [{ role: "user", content: `Current document text:\n\n${doc.currentText}\n\n---\n\nInstructions:\n${instructions}` }],
+      16000
     );
 
-    // Split result into modified document and changes list
-    const changesSeparator = "--- CHANGES MADE ---";
-    const separatorIndex = result.indexOf(changesSeparator);
-
+    // Parse changes summary — handle multiple separator formats the AI might use
     let modifiedText = result;
     let changesSummary = "";
 
-    if (separatorIndex !== -1) {
-      modifiedText = result.substring(0, separatorIndex).trim();
-      changesSummary = result.substring(separatorIndex + changesSeparator.length).trim();
+    const separatorPatterns = [
+      "--- CHANGES MADE ---",
+      "---CHANGES MADE---",
+      "## CHANGES MADE",
+      "### CHANGES MADE",
+      "**CHANGES MADE**",
+      "CHANGES MADE:",
+      "--- Changes Made ---",
+      "## Changes Made",
+    ];
+
+    for (const sep of separatorPatterns) {
+      const idx = result.indexOf(sep);
+      if (idx !== -1) {
+        modifiedText = result.substring(0, idx).trim();
+        changesSummary = result.substring(idx + sep.length).trim();
+        break;
+      }
     }
 
-    // Update only currentText, never originalText
     doc.currentText = modifiedText;
-    saveDocument(doc);
+    await saveDocument(doc, auth.userId);
 
-    return NextResponse.json({
-      modifiedText,
-      changesSummary,
-      documentId: doc.id,
-    });
+    return NextResponse.json({ modifiedText, changesSummary, documentId: doc.id });
   } catch (error) {
     console.error("Edit error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Edit failed" },
+      { error: "Edit failed" },
       { status: 500 }
     );
   }

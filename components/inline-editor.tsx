@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Loader2, Send, Download, RotateCcw, Check, X } from "lucide-react";
+import { Loader2, Send, Download, RotateCcw, Check, X, FileText } from "lucide-react";
 import CompareView from "./compare-view";
 import { markdownToHtml } from "@/lib/markdown-render";
 
@@ -34,7 +34,6 @@ function htmlToPlainText(element: HTMLElement): string {
     const el = node as HTMLElement;
     const tag = el.tagName.toLowerCase();
 
-    // Block elements get newlines
     if (["h1", "h2", "h3", "p", "div", "hr"].includes(tag)) {
       if (lines.length > 0 && lines[lines.length - 1] !== "\n") {
         lines.push("\n");
@@ -43,7 +42,6 @@ function htmlToPlainText(element: HTMLElement): string {
         lines.push("---\n");
         return;
       }
-      // Empty spacer divs
       if (tag === "div" && el.classList.contains("h-3")) {
         lines.push("\n");
         return;
@@ -67,6 +65,10 @@ function htmlToPlainText(element: HTMLElement): string {
     .trim();
 }
 
+function countWords(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
 export default function InlineEditor({
   documentId,
   documentName,
@@ -84,7 +86,6 @@ export default function InlineEditor({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const editorRef = useRef<HTMLDivElement>(null);
 
-  // Render HTML when currentText changes externally
   const renderHtml = useCallback(() => {
     if (editorRef.current) {
       editorRef.current.innerHTML = markdownToHtml(currentText);
@@ -115,7 +116,6 @@ export default function InlineEditor({
   const submitInstructions = async () => {
     if (!instructions.trim() || isProcessing) return;
 
-    // Save any pending edits first
     if (hasUnsavedChanges) saveEdits();
 
     setIsProcessing(true);
@@ -213,11 +213,11 @@ export default function InlineEditor({
   return (
     <div className="space-y-4">
       {/* AI Instructions Input */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4">
-        <h3 className="mb-3 text-sm font-semibold text-navy">
+      <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-card p-4">
+        <h3 className="mb-3 text-sm font-semibold text-navy dark:text-zinc-100">
           AI Edit Instructions
         </h3>
-        <p className="mb-3 text-xs text-gray-500">
+        <p className="mb-3 text-xs text-slate-500 dark:text-zinc-400">
           Give all your editing instructions at once. The AI will process them in
           a single pass.
         </p>
@@ -226,13 +226,13 @@ export default function InlineEditor({
           onChange={(e) => setInstructions(e.target.value)}
           placeholder='Example: "Change clause 1 to mutual NDA, remove clause 6 entirely, add 30-day notice period to clause 9"'
           rows={3}
-          className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy placeholder-gray-400 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+          className="w-full resize-none rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-navy dark:text-zinc-100 placeholder-slate-400 dark:placeholder:text-zinc-600 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
         />
         <div className="mt-2">
           <button
             onClick={submitInstructions}
             disabled={isProcessing || !instructions.trim()}
-            className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+            className="btn-press flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-amber-600 disabled:opacity-50"
           >
             {isProcessing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -244,23 +244,23 @@ export default function InlineEditor({
         </div>
       </div>
 
-      {/* Compare View after AI edit */}
+      {/* Compare View — AI edit review */}
       {showCompare && aiModifiedText && (
         <>
           <CompareView originalText={currentText} currentText={aiModifiedText} />
 
           {changesSummary && (
-            <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <h4 className="mb-2 text-sm font-semibold text-navy">
+            <div className="animate-in rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-card">
+              <h4 className="mb-2 text-sm font-semibold text-navy dark:text-zinc-100">
                 Changes Made
               </h4>
               <div className="space-y-2">
                 {changeBlocks.map((block) => (
                   <div
                     key={block.id}
-                    className="flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 p-3"
+                    className="flex items-center justify-between rounded-lg border border-stone-100 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-800/50 p-3"
                   >
-                    <p className="text-sm text-gray-700">{block.description}</p>
+                    <p className="text-sm text-slate-700 dark:text-zinc-200">{block.description}</p>
                     <div className="flex gap-1">
                       <button
                         onClick={() =>
@@ -272,10 +272,10 @@ export default function InlineEditor({
                             )
                           )
                         }
-                        className={`rounded p-1 ${
+                        className={`btn-press rounded p-1.5 transition-colors ${
                           block.accepted === true
-                            ? "bg-green-100 text-green-600"
-                            : "text-gray-400 hover:bg-green-50 hover:text-green-600"
+                            ? "bg-green-100 dark:bg-green-500/15 text-green-600 dark:text-green-400"
+                            : "text-slate-400 dark:text-zinc-500 hover:bg-green-50 dark:hover:bg-green-500/10 hover:text-green-600 dark:hover:text-green-400"
                         }`}
                       >
                         <Check className="h-4 w-4" />
@@ -290,10 +290,10 @@ export default function InlineEditor({
                             )
                           )
                         }
-                        className={`rounded p-1 ${
+                        className={`btn-press rounded p-1.5 transition-colors ${
                           block.accepted === false
-                            ? "bg-red-100 text-red-600"
-                            : "text-gray-400 hover:bg-red-50 hover:text-red-600"
+                            ? "bg-red-100 dark:bg-red-500/15 text-red-600 dark:text-red-400"
+                            : "text-slate-400 dark:text-zinc-500 hover:bg-red-50 dark:hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400"
                         }`}
                       >
                         <X className="h-4 w-4" />
@@ -306,14 +306,14 @@ export default function InlineEditor({
               <div className="mt-3 flex gap-2">
                 <button
                   onClick={acceptAllChanges}
-                  className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
+                  className="btn-press flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700"
                 >
                   <Check className="h-4 w-4" />
                   Accept All
                 </button>
                 <button
                   onClick={rejectAllChanges}
-                  className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                  className="btn-press flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700"
                 >
                   <X className="h-4 w-4" />
                   Reject All
@@ -324,42 +324,67 @@ export default function InlineEditor({
         </>
       )}
 
+      {/* Compare View — original vs current */}
+      {showCompare && !aiModifiedText && (
+        <div className="space-y-3">
+          <CompareView originalText={originalText} currentText={currentText} />
+          <button
+            onClick={() => setShowCompare(false)}
+            className="flex items-center gap-2 text-sm font-medium text-accent dark:text-amber-400 hover:underline"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Back to editor
+          </button>
+        </div>
+      )}
+
       {/* Rich Text Editor */}
       {!showCompare && (
-        <div className="rounded-xl border border-gray-200 bg-white">
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
-            <h3 className="text-sm font-semibold text-navy">Document</h3>
-            <div className="flex items-center gap-2">
-              {hasUnsavedChanges && (
-                <>
-                  <span className="text-xs text-amber-600">Unsaved changes</span>
-                  <button
-                    onClick={saveEdits}
-                    className="rounded-lg bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700"
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={discardEdits}
-                    className="rounded-lg bg-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300"
-                  >
-                    Discard
-                  </button>
-                </>
-              )}
+        <div className="overflow-hidden rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-card">
+          {/* Unsaved changes banner */}
+          {hasUnsavedChanges && (
+            <div className="flex items-center justify-between bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/30 px-4 py-2">
+              <span className="text-xs font-medium text-amber-700 dark:text-amber-300">You have unsaved changes</span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={saveEdits}
+                  className="btn-press rounded-md bg-amber-600 px-3 py-1 text-xs font-medium text-white hover:bg-amber-700"
+                >
+                  Save
+                </button>
+                <button
+                  onClick={discardEdits}
+                  className="btn-press rounded-md px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/15"
+                >
+                  Discard
+                </button>
+              </div>
             </div>
+          )}
+
+          {/* Toolbar */}
+          <div className="flex items-center justify-between border-b border-stone-100 dark:border-zinc-800 px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
+              <h3 className="text-sm font-semibold text-navy dark:text-zinc-100">
+                {documentName || "Document"}
+              </h3>
+            </div>
+            <span className="text-xs text-slate-400 dark:text-zinc-500">
+              {countWords(currentText).toLocaleString()} words
+            </span>
           </div>
+
           <div
             ref={editorRef}
             contentEditable
             suppressContentEditableWarning
             onInput={handleEditorInput}
-            className="prose prose-sm max-w-none px-8 py-6 outline-none min-h-[400px] max-h-[600px] overflow-y-auto"
+            className="prose prose-sm dark:prose-invert max-w-none px-8 py-6 outline-none min-h-[400px] max-h-[600px] overflow-y-auto text-slate-800 dark:text-zinc-100"
             style={{
               fontFamily: "'Times New Roman', 'Georgia', serif",
               fontSize: "14px",
               lineHeight: "1.7",
-              color: "#1a2744",
             }}
           />
         </div>
@@ -369,7 +394,7 @@ export default function InlineEditor({
       {!showCompare && originalText !== currentText && (
         <button
           onClick={() => setShowCompare(true)}
-          className="flex items-center gap-2 text-sm text-accent hover:underline"
+          className="flex items-center gap-2 text-sm font-medium text-accent dark:text-amber-400 hover:underline"
         >
           <RotateCcw className="h-4 w-4" />
           View all changes from original
@@ -381,7 +406,7 @@ export default function InlineEditor({
         <button
           onClick={() => handleExport("docx")}
           disabled={isExporting}
-          className="flex items-center gap-2 rounded-lg bg-navy px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-navy/90 disabled:opacity-50"
+          className="btn-press flex items-center gap-2 rounded-lg bg-navy dark:bg-zinc-100 px-5 py-2.5 text-sm font-semibold text-white dark:text-zinc-900 transition-all hover:bg-navy/90 dark:hover:bg-zinc-200 disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
           Export DOCX
@@ -389,7 +414,7 @@ export default function InlineEditor({
         <button
           onClick={() => handleExport("pdf")}
           disabled={isExporting}
-          className="flex items-center gap-2 rounded-lg border border-navy px-4 py-2.5 text-sm font-medium text-navy transition-colors hover:bg-navy/5 disabled:opacity-50"
+          className="btn-press flex items-center gap-2 rounded-lg border-2 border-navy dark:border-zinc-100 px-5 py-2.5 text-sm font-semibold text-navy dark:text-zinc-100 transition-all hover:bg-navy/5 dark:hover:bg-zinc-100/10 disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
           Export PDF

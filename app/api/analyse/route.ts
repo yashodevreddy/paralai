@@ -3,24 +3,26 @@ import { callClaude } from "@/lib/anthropic";
 import { RISK_ANALYSIS_PROMPT } from "@/lib/prompts";
 import { getDocument, saveDocument } from "@/lib/storage";
 import { parseJsonFromResponse } from "@/lib/parse-json";
+import { analyseSchema, validateBody } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
-    const { documentId } = await request.json();
+    const auth = await requireAuth(request);
+    if (!auth.success) return auth.response;
 
-    if (!documentId) {
-      return NextResponse.json(
-        { error: "documentId is required" },
-        { status: 400 }
-      );
-    }
+    const rateCheck = checkRateLimit(request, "ai");
+    if (!rateCheck.success) return rateCheck.response;
 
-    const doc = getDocument(documentId);
+    const body = await request.json();
+    const validation = validateBody(analyseSchema, body);
+    if (!validation.success) return validation.response;
+    const { documentId } = validation.data;
+
+    const doc = await getDocument(documentId, auth.userId);
     if (!doc) {
-      return NextResponse.json(
-        { error: "Document not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
 
     const result = await callClaude(
@@ -33,11 +35,8 @@ export async function POST(request: NextRequest) {
     try {
       analysis = parseJsonFromResponse(result) as Record<string, unknown>;
     } catch {
-      console.error("Raw Claude response:", result);
-      return NextResponse.json(
-        { error: "Failed to parse AI analysis results" },
-        { status: 500 }
-      );
+      console.error("Failed to parse AI analysis results");
+      return NextResponse.json({ error: "Failed to parse AI analysis results" }, { status: 500 });
     }
 
     const parsed = analysis as { overall_risk?: string; flags?: Array<{ severity: string; clause: string; issue: string; recommendation: string }> };
@@ -51,16 +50,13 @@ export async function POST(request: NextRequest) {
       })
     );
 
-    saveDocument(doc);
+    await saveDocument(doc, auth.userId);
 
-    return NextResponse.json({
-      riskLevel: doc.riskLevel,
-      riskFlags: doc.riskFlags,
-    });
+    return NextResponse.json({ riskLevel: doc.riskLevel, riskFlags: doc.riskFlags });
   } catch (error) {
     console.error("Analyse error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Analysis failed" },
+      { error: "Analysis failed" },
       { status: 500 }
     );
   }

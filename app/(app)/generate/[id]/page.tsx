@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft, SearchCheck, Save, Pencil } from "lucide-react";
 import InlineEditor from "@/components/inline-editor";
 import RenameModal from "@/components/rename-modal";
-import { Document } from "@/lib/types";
+import { Document, DEFAULT_CATEGORIES } from "@/lib/types";
 import { cleanDisplayName } from "@/lib/clean-name";
 
 function GenerateDetailContent() {
@@ -117,8 +117,8 @@ function GenerateDetailContent() {
   if (!doc) {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-        <p className="text-lg font-semibold text-navy">Document not found</p>
-        <p className="mt-1 text-sm text-gray-400">This document may have been deleted or the link is invalid.</p>
+        <p className="text-lg font-semibold text-navy dark:text-zinc-100">Document not found</p>
+        <p className="mt-1 text-sm text-slate-400 dark:text-zinc-500">This document may have been deleted or the link is invalid.</p>
         <button
           onClick={() => router.push("/generate")}
           className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/90"
@@ -135,21 +135,21 @@ function GenerateDetailContent() {
       <div className="flex items-center gap-3">
         <button
           onClick={() => router.push("/generate")}
-          className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-navy"
+          className="rounded-lg p-2 text-slate-400 dark:text-zinc-500 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div className="flex-1">
           <div className="group/title flex items-center gap-2">
-            <h1 className="text-xl font-bold text-navy">{cleanDisplayName(doc.fileName)}</h1>
+            <h1 className="text-xl font-bold text-navy dark:text-zinc-100">{cleanDisplayName(doc.fileName)}</h1>
             <button
               onClick={() => setShowRenameModal(true)}
-              className="rounded p-1 text-transparent transition-colors group-hover/title:text-gray-400 group-hover/title:hover:text-navy"
+              className="rounded p-1 text-transparent transition-colors group-hover/title:text-slate-400 dark:group-hover/title:text-zinc-500 group-hover/title:hover:text-navy dark:group-hover/title:hover:text-zinc-100"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
           </div>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-slate-500 dark:text-zinc-400">
             {cleanDisplayName(doc.documentType)} — Path {generationPath}
           </p>
         </div>
@@ -167,7 +167,7 @@ function GenerateDetailContent() {
       {/* Bridge 2: Analyse */}
       <button
         onClick={handleAnalyse}
-        className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+        className="flex items-center gap-2 rounded-lg border border-stone-300 dark:border-zinc-700 px-4 py-2 text-sm text-slate-600 dark:text-zinc-300 hover:bg-stone-50 dark:hover:bg-zinc-800/60"
       >
         <SearchCheck className="h-4 w-4" />
         Analyse This Document
@@ -192,13 +192,13 @@ function GenerateDetailContent() {
               Save as Template
             </button>
           ) : (
-            <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <h3 className="mb-3 text-sm font-semibold text-navy">
+            <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
+              <h3 className="mb-3 text-sm font-semibold text-navy dark:text-zinc-100">
                 Save as Template
               </h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
                     Template Name
                   </label>
                   <input
@@ -206,23 +206,21 @@ function GenerateDetailContent() {
                     value={saveTitle}
                     onChange={(e) => setSaveTitle(e.target.value)}
                     placeholder="e.g., Standard NDA"
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy focus:border-accent focus:outline-none"
+                    className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-600">
+                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
                     Category
                   </label>
                   <select
                     value={saveCategory}
                     onChange={(e) => setSaveCategory(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy focus:border-accent focus:outline-none"
+                    className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none"
                   >
-                    <option value="NDA">NDA</option>
-                    <option value="Employment Agreement">Employment Agreement</option>
-                    <option value="Shareholder Agreement">Shareholder Agreement</option>
-                    <option value="Service Agreement">Service Agreement</option>
-                    <option value="Other">Other</option>
+                    {DEFAULT_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -241,7 +239,7 @@ function GenerateDetailContent() {
                 </button>
                 <button
                   onClick={() => setShowSaveForm(false)}
-                  className="rounded-lg bg-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-300"
+                  className="rounded-lg bg-stone-200 dark:bg-zinc-700 px-4 py-2 text-sm text-slate-600 dark:text-zinc-300 hover:bg-stone-300 dark:hover:bg-zinc-700"
                 >
                   Cancel
                 </button>

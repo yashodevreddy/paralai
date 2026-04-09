@@ -1,19 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callClaude } from "@/lib/anthropic";
 import { GENERATION_CHAT_PROMPT } from "@/lib/prompts";
+import { generateChatSchema, validateBody } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
-    const { messages } = await request.json();
+    const auth = await requireAuth(request);
+    if (!auth.success) return auth.response;
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return NextResponse.json(
-        { error: "messages array is required" },
-        { status: 400 }
-      );
-    }
+    const rateCheck = checkRateLimit(request, "ai");
+    if (!rateCheck.success) return rateCheck.response;
 
-    const claudeMessages = messages.map((m: { role: string; content: string }) => ({
+    const body = await request.json();
+    const validation = validateBody(generateChatSchema, body);
+    if (!validation.success) return validation.response;
+    const { messages } = validation.data;
+
+    const claudeMessages = messages.map((m) => ({
       role: m.role as "user" | "assistant",
       content: m.content,
     }));
@@ -27,7 +32,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Generate chat error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Chat failed" },
+      { error: "Chat failed" },
       { status: 500 }
     );
   }

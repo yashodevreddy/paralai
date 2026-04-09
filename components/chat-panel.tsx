@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Send, MessageSquare, Loader2 } from "lucide-react";
+import { Send, MessageSquare } from "lucide-react";
 import { Message } from "@/lib/types";
 import { cleanDisplayName } from "@/lib/clean-name";
 
@@ -22,6 +22,13 @@ interface ChatPanelProps {
   initialMessages?: Message[];
 }
 
+const suggestedQuestions = [
+  "What are the key risks in this document?",
+  "Summarise the main obligations",
+  "Are there any missing clauses?",
+  "Explain the termination provisions",
+];
+
 export default function ChatPanel({ documentId, documentName, documentType, initialMessages = [] }: ChatPanelProps) {
   const cleanName = documentName ? cleanDisplayName(documentName) : undefined;
   const cleanType = documentType ? cleanDisplayName(documentType) : undefined;
@@ -34,10 +41,10 @@ export default function ChatPanel({ documentId, documentName, documentType, init
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const sendMessage = async () => {
-    if (!input.trim() || isLoading) return;
+  const sendMessage = async (text?: string) => {
+    const userMessage = (text || input).trim();
+    if (!userMessage || isLoading) return;
 
-    const userMessage = input.trim();
     setInput("");
     setIsLoading(true);
 
@@ -89,10 +96,12 @@ export default function ChatPanel({ documentId, documentName, documentType, init
   };
 
   return (
-    <div className="flex flex-col rounded-xl border border-gray-200 bg-white">
-      <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3">
-        <MessageSquare className="h-4 w-4 text-accent" />
-        <h3 className="text-sm font-semibold text-navy">
+    <div className="flex flex-col rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-card">
+      <div className="flex items-center gap-2 border-b border-stone-200 dark:border-zinc-800 px-4 py-3">
+        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-accent-light dark:bg-amber-500/15">
+          <MessageSquare className="h-3.5 w-3.5 text-accent dark:text-amber-400" />
+        </div>
+        <h3 className="text-sm font-semibold text-navy dark:text-zinc-100">
           {cleanType && cleanName
             ? `${cleanType}: ${cleanName}`
             : cleanName
@@ -103,9 +112,22 @@ export default function ChatPanel({ documentId, documentName, documentType, init
 
       <div className="flex-1 overflow-y-auto p-4" style={{ maxHeight: "400px" }}>
         {messages.length === 0 && (
-          <p className="text-center text-sm text-gray-400">
-            Ask questions about the document...
-          </p>
+          <div className="space-y-3 py-4">
+            <p className="text-center text-sm text-slate-400 dark:text-zinc-500">
+              Ask questions about the document
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {suggestedQuestions.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => sendMessage(q)}
+                  className="btn-press rounded-full border border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-800/50 px-3 py-1.5 text-xs text-slate-600 dark:text-zinc-300 transition-colors hover:border-accent/30 dark:hover:border-amber-500/30 hover:bg-accent-light/50 dark:hover:bg-amber-500/15 hover:text-accent dark:hover:text-amber-400"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
         {messages.map((msg, i) => (
           <div
@@ -113,10 +135,10 @@ export default function ChatPanel({ documentId, documentName, documentType, init
             className={`mb-3 ${msg.role === "user" ? "text-right" : "text-left"}`}
           >
             <div
-              className={`inline-block max-w-[85%] rounded-lg px-4 py-2.5 text-sm ${
+              className={`inline-block max-w-[85%] rounded-xl px-4 py-2.5 text-sm ${
                 msg.role === "user"
-                  ? "bg-accent text-white"
-                  : "bg-gray-100 text-gray-800"
+                  ? "bg-accent text-white shadow-sm"
+                  : "border-l-2 border-accent/30 dark:border-amber-500/30 bg-stone-50 dark:bg-zinc-800/50 text-slate-800 dark:text-zinc-200"
               }`}
             >
               <p className="whitespace-pre-wrap">{msg.content}</p>
@@ -125,16 +147,17 @@ export default function ChatPanel({ documentId, documentName, documentType, init
         ))}
         {isLoading && (
           <div className="mb-3 text-left">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2.5">
-              <Loader2 className="h-4 w-4 animate-spin text-accent" />
-              <span className="text-sm text-gray-500">Analyzing...</span>
+            <div className="inline-flex items-center gap-2 rounded-xl border-l-2 border-accent/30 dark:border-amber-500/30 bg-stone-50 dark:bg-zinc-800/50 px-4 py-3">
+              <span className="typing-dot" />
+              <span className="typing-dot" />
+              <span className="typing-dot" />
             </div>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="border-t border-gray-200 p-3">
+      <div className="border-t border-stone-200 dark:border-zinc-800 p-3">
         <div className="flex gap-2">
           <textarea
             value={input}
@@ -142,12 +165,12 @@ export default function ChatPanel({ documentId, documentName, documentType, init
             onKeyDown={handleKeyDown}
             placeholder="Ask about the document..."
             rows={1}
-            className="flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy placeholder-gray-400 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+            className="flex-1 resize-none rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-navy dark:text-zinc-100 placeholder-slate-400 dark:placeholder:text-zinc-600 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
           />
           <button
-            onClick={sendMessage}
+            onClick={() => sendMessage()}
             disabled={isLoading || !input.trim()}
-            className="rounded-lg bg-accent px-3 py-2 text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+            className="btn-press rounded-lg bg-accent px-3 py-2 text-white transition-all hover:bg-amber-600 disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
           </button>

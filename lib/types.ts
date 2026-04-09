@@ -41,13 +41,14 @@ export interface Document {
 export interface Template {
   id: string;
   title: string;
-  category: "NDA" | "Employment Agreement" | "Shareholder Agreement" | "Service Agreement" | "Other";
+  category: string;
   jurisdiction: string;
   filePath: string;
   originalText: string;
   variables: string[];
   variableSchema: VariableField[];
   version: number;
+  scope: "firm" | "personal";
   createdAt: string;
 }
 
@@ -85,10 +86,13 @@ export const DEFAULT_USER = {
   firmName: "Sharma and Associates",
 };
 
-export const TEMPLATE_CATEGORIES = [
+export const DEFAULT_CATEGORIES = [
   "NDA",
   "Employment Agreement",
   "Shareholder Agreement",
   "Service Agreement",
+  "Lease Agreement",
+  "Power of Attorney",
+  "Partnership Deed",
   "Other",
-] as const;
+];

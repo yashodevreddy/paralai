@@ -3,86 +3,79 @@ import { callClaude } from "@/lib/anthropic";
 import { GENERATION_PROMPT } from "@/lib/prompts";
 import { getTemplate, saveDocument, generateId } from "@/lib/storage";
 import { Document } from "@/lib/types";
+import { generateSchema, validateBody } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth(request);
+    if (!auth.success) return auth.response;
+
+    const rateCheck = checkRateLimit(request, "ai");
+    if (!rateCheck.success) return rateCheck.response;
+
     const body = await request.json();
-    const { generationPath, templateId, variables, description, prefilledContext } = body;
+    const validation = validateBody(generateSchema, body);
+    if (!validation.success) return validation.response;
+    const data = validation.data;
 
     let generatedText = "";
     let docType = "";
     let docName = "";
+    let prefilledContext: { documentType?: string; parties?: { party1?: string; party2?: string }; jurisdiction?: string; governingLaw?: string; effectiveDate?: string } | undefined;
 
-    if (generationPath === "A") {
-      // Path A: Template-based generation
-      if (!templateId) {
-        return NextResponse.json(
-          { error: "templateId is required for Path A" },
-          { status: 400 }
-        );
-      }
-
-      const template = getTemplate(templateId);
+    if (data.generationPath === "A") {
+      const template = await getTemplate(data.templateId, auth.userId);
       if (!template) {
-        return NextResponse.json(
-          { error: "Template not found" },
-          { status: 404 }
-        );
+        return NextResponse.json({ error: "Template not found" }, { status: 404 });
       }
 
-      // Fill in variables
       let filledText = template.originalText;
-      if (variables && typeof variables === "object") {
-        for (const [key, value] of Object.entries(variables)) {
+      if (data.variables) {
+        for (const [key, value] of Object.entries(data.variables)) {
           const regex = new RegExp(`\\{\\{${key}\\}\\}`, "g");
-          filledText = filledText.replace(regex, value as string);
+          filledText = filledText.replace(regex, String(value));
         }
       }
 
-      // Ask Claude to run consistency check
-      const consistencyPrompt = `You are a legal document quality checker specialising in Indian law.
-Review this filled-in legal document for consistency, completeness, and correctness.
-If there are any remaining unfilled placeholders (marked with {{}}), flag them.
-If there are inconsistencies between clauses, flag them.
-Return the final document with any corrections applied.
-After the document, add a section called --- QUALITY CHECK --- listing any issues found and corrections made.`;
+      const consistencyPrompt = `You are a senior legal draftsman reviewing a filled-in template under Indian law.
+
+Review this document for:
+1. Any remaining unfilled placeholders (marked with {{}}) — fill them with reasonable defaults based on context, or flag if impossible to infer.
+2. Internal inconsistencies between clauses (e.g., conflicting dates, mismatched party names, contradictory terms).
+3. Legal correctness under Indian law — flag anything that would be void or unenforceable.
+4. Proper formatting and numbering consistency.
+
+Return the final corrected document. After the document, add:
+
+--- QUALITY CHECK ---
+List each issue found and correction made. If no issues, write "No issues found."
+
+Use the exact separator shown above.`;
 
       generatedText = await callClaude(
         consistencyPrompt,
         [{ role: "user", content: `Filled document:\n\n${filledText}` }],
-        8000
+        16000
       );
 
       docType = template.category;
-      // Build structured title: TYPE - descriptor from template + variables
       const typeAbbrevs: [string, string][] = [
-        ["non-disclosure", "NDA"],
-        ["nda", "NDA"],
-        ["memorandum of understanding", "MoU"],
-        ["mou", "MoU"],
-        ["power of attorney", "PoA"],
-        ["poa", "PoA"],
-        ["service agreement", "Service Agreement"],
-        ["employment", "Employment Agreement"],
-        ["shareholder", "Shareholder Agreement"],
-        ["lease", "Lease Agreement"],
-        ["loan", "Loan Agreement"],
-        ["partnership", "Partnership Agreement"],
+        ["non-disclosure", "NDA"], ["nda", "NDA"],
+        ["memorandum of understanding", "MoU"], ["mou", "MoU"],
+        ["power of attorney", "PoA"], ["poa", "PoA"],
+        ["service agreement", "Service Agreement"], ["employment", "Employment Agreement"],
+        ["shareholder", "Shareholder Agreement"], ["lease", "Lease Agreement"],
+        ["loan", "Loan Agreement"], ["partnership", "Partnership Agreement"],
       ];
       const catLower = template.category.toLowerCase();
       const shortType = typeAbbrevs.find(([key]) => catLower.includes(key))?.[1] || template.category;
-      const varValues = variables ? Object.values(variables).filter(Boolean).slice(0, 2).map(v => String(v).split(/\s+/).slice(0, 2).join(" ")) : [];
+      const varValues = data.variables ? Object.values(data.variables).filter(Boolean).slice(0, 2).map(v => String(v).split(/\s+/).slice(0, 2).join(" ")) : [];
       docName = varValues.length > 0 ? `${shortType} - ${varValues.join(" & ")}` : `${shortType} - ${template.title}`;
-    } else if (generationPath === "B") {
-      // Path B: Free-form description
-      if (!description) {
-        return NextResponse.json(
-          { error: "description is required for Path B" },
-          { status: 400 }
-        );
-      }
-
-      let prompt = description;
+    } else {
+      prefilledContext = body.prefilledContext;
+      let prompt = data.description;
       if (prefilledContext) {
         prompt = `Context from reviewed document:
 - Document Type: ${prefilledContext.documentType || "Not specified"}
@@ -92,41 +85,31 @@ After the document, add a section called --- QUALITY CHECK --- listing any issue
 - Effective Date: ${prefilledContext.effectiveDate || "Not specified"}
 
 Lawyer's instructions:
-${description}`;
+${data.description}`;
       }
 
       generatedText = await callClaude(
         GENERATION_PROMPT,
         [{ role: "user", content: prompt }],
-        8000
+        16000
       );
 
       docType = prefilledContext?.documentType || "Generated Document";
-      // Ask Claude to generate a structured title from the description
       try {
         const titleResult = await callClaude(
           `Generate a document title. Maximum 8 words total. Format: {Type} - {3-4 word descriptor}
-
 Use short type names: NDA, Service Agreement, Employment Agreement, MoU, PoA, Shareholder Agreement.
 The descriptor should identify parties or purpose.
-
 Examples: NDA - Mutual TechCorp Partnership | Employment Agreement - Senior Developer Offer
-
 Return ONLY the title. Nothing else.`,
-          [{ role: "user", content: description }],
+          [{ role: "user", content: data.description }],
           25
         );
-        const firstLine = titleResult.trim().split("\n")[0].replace(/["']/g, "");
-        const words = firstLine.split(/\s+/).slice(0, 8).join(" ");
-        docName = words || "Generated Document";
+        const firstLine = titleResult.trim().split("\n")[0].replace(/["'*#`]/g, "").trim();
+        docName = firstLine.split(/\s+/).slice(0, 8).join(" ") || "Generated Document";
       } catch {
         docName = "Generated Document";
       }
-    } else {
-      return NextResponse.json(
-        { error: "generationPath must be 'A' or 'B'" },
-        { status: 400 }
-      );
     }
 
     const now = new Date().toISOString();
@@ -137,10 +120,7 @@ Return ONLY the title. Nothing else.`,
       originalText: generatedText,
       currentText: generatedText,
       documentType: docType,
-      parties: {
-        party1: prefilledContext?.parties?.party1 || "",
-        party2: prefilledContext?.parties?.party2 || "",
-      },
+      parties: { party1: prefilledContext?.parties?.party1 || "", party2: prefilledContext?.parties?.party2 || "" },
       jurisdiction: prefilledContext?.jurisdiction || "India",
       governingLaw: prefilledContext?.governingLaw || "Laws of India",
       effectiveDate: prefilledContext?.effectiveDate || "",
@@ -149,10 +129,7 @@ Return ONLY the title. Nothing else.`,
       riskFlags: [],
       extractedContext: {
         documentType: docType,
-        parties: {
-          party1: prefilledContext?.parties?.party1 || "",
-          party2: prefilledContext?.parties?.party2 || "",
-        },
+        parties: { party1: prefilledContext?.parties?.party1 || "", party2: prefilledContext?.parties?.party2 || "" },
         jurisdiction: prefilledContext?.jurisdiction || "India",
         governingLaw: prefilledContext?.governingLaw || "Laws of India",
         effectiveDate: prefilledContext?.effectiveDate || "",
@@ -162,13 +139,12 @@ Return ONLY the title. Nothing else.`,
       updatedAt: now,
     };
 
-    saveDocument(doc);
-
+    await saveDocument(doc, auth.userId);
     return NextResponse.json({ document: doc });
   } catch (error) {
     console.error("Generate error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Generation failed" },
+      { error: "Generation failed" },
       { status: 500 }
     );
   }

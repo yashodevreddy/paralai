@@ -29,19 +29,19 @@ export default function ExtractionPanel({
   ];
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-6">
-      <h3 className="mb-4 text-lg font-semibold text-navy">Extracted Information</h3>
+    <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
+      <h3 className="mb-4 text-lg font-semibold text-navy dark:text-zinc-100">Extracted Information</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {fields.map((field) => {
           const Icon = field.icon;
           return (
             <div key={field.label} className="flex items-start gap-3">
-              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent dark:text-amber-400" />
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
                   {field.label}
                 </p>
-                <p className="mt-0.5 text-sm text-navy">
+                <p className="mt-0.5 text-sm text-navy dark:text-zinc-100">
                   {field.value || "Not found"}
                 </p>
               </div>
@@ -50,11 +50,11 @@ export default function ExtractionPanel({
         })}
       </div>
       {summary && (
-        <div className="mt-5 rounded-lg bg-gray-50 p-4">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">
+        <div className="mt-5 rounded-lg bg-stone-50 dark:bg-zinc-800/50 p-4">
+          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
             Summary
           </p>
-          <p className="text-sm leading-relaxed text-gray-700">{summary}</p>
+          <p className="text-sm leading-relaxed text-slate-700 dark:text-zinc-200">{summary}</p>
         </div>
       )}
     </div>

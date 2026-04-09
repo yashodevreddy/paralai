@@ -1,32 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDocument, deleteDocument } from "@/lib/storage";
+import { documentDeleteSchema, validateBody } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
-    const { documentId } = await request.json();
+    const auth = await requireAuth(request);
+    if (!auth.success) return auth.response;
 
-    if (!documentId) {
-      return NextResponse.json(
-        { error: "documentId is required" },
-        { status: 400 }
-      );
-    }
+    const rateCheck = checkRateLimit(request, "general");
+    if (!rateCheck.success) return rateCheck.response;
 
-    const doc = getDocument(documentId);
+    const body = await request.json();
+    const validation = validateBody(documentDeleteSchema, body);
+    if (!validation.success) return validation.response;
+    const { documentId } = validation.data;
+
+    const doc = await getDocument(documentId, auth.userId);
     if (!doc) {
-      return NextResponse.json(
-        { error: "Document not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
 
-    deleteDocument(documentId);
-
+    await deleteDocument(documentId, auth.userId);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Delete failed" },
+      { error: "Delete failed" },
       { status: 500 }
     );
   }

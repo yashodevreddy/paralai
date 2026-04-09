@@ -1,39 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFileSync } from "fs";
+import { writeFileSync, unlinkSync } from "fs";
 import path from "path";
 import { extractText } from "@/lib/extract-text";
 import { saveTemplate, getTemplates, generateId } from "@/lib/storage";
 import { Template } from "@/lib/types";
+import { validateFile } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
+  let filePath = "";
   try {
+    const auth = await requireAuth(request);
+    if (!auth.success) return auth.response;
+
+    const rateCheck = checkRateLimit(request, "general");
+    if (!rateCheck.success) return rateCheck.response;
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const title = formData.get("title") as string;
     const category = formData.get("category") as string || "Other";
     const jurisdiction = formData.get("jurisdiction") as string || "India";
+    const scope = (formData.get("scope") as string || "firm") as "firm" | "personal";
 
-    if (!file) {
-      return NextResponse.json({ error: "No file provided" }, { status: 400 });
-    }
+    const fileCheck = validateFile(file);
+    if (!fileCheck.success) return fileCheck.response;
 
-    const ext = path.extname(file.name).toLowerCase();
-    if (ext !== ".pdf" && ext !== ".docx") {
-      return NextResponse.json(
-        { error: "Only PDF and DOCX files are supported" },
-        { status: 400 }
-      );
-    }
+    const ext = path.extname(file!.name).toLowerCase();
 
-    const arrayBuffer = await file.arrayBuffer();
+    const arrayBuffer = await file!.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const fileName = `template-${Date.now()}-${file.name}`;
-    const filePath = path.join(process.cwd(), "uploads", fileName);
+    const fileName = `template-${generateId()}-${path.basename(file!.name)}`;
+    filePath = path.join(process.cwd(), "uploads", fileName);
     writeFileSync(filePath, buffer);
 
     const text = await extractText(buffer, ext);
 
-    // Auto-detect {{variables}}
+    // Clean up uploaded file after text extraction
+    try { unlinkSync(filePath); } catch { /* ignore cleanup errors */ }
+    filePath = "";
+
     const variableMatches = text.match(/\{\{([^}]+)\}\}/g) || [];
     const variables = Array.from(new Set(variableMatches.map((v: string) => v.replace(/\{\{|\}\}/g, "").trim())));
     const variableSchema = variables.map((v) => ({
@@ -42,33 +49,34 @@ export async function POST(request: NextRequest) {
       type: v.toLowerCase().includes("date") ? "date" as const : "text" as const,
     }));
 
-    // Check for existing template with same title to increment version
-    const existingTemplates = getTemplates();
+    const existingTemplates = await getTemplates(auth.userId);
     const existing = existingTemplates.find(
-      (t) => t.title.toLowerCase() === (title || file.name).toLowerCase()
+      (t) => t.title.toLowerCase() === (title || file!.name).toLowerCase()
     );
     const version = existing ? existing.version + 1 : 1;
 
     const template: Template = {
       id: generateId(),
-      title: title || file.name.replace(/\.[^.]+$/, ""),
-      category: category as Template["category"],
+      title: title || file!.name.replace(/\.[^.]+$/, ""),
+      category,
       jurisdiction,
-      filePath,
+      filePath: "",
       originalText: text,
       variables,
       variableSchema,
       version,
+      scope,
       createdAt: new Date().toISOString(),
     };
 
-    saveTemplate(template);
-
+    await saveTemplate(template, auth.userId);
     return NextResponse.json({ template });
   } catch (error) {
+    // Clean up file on error
+    if (filePath) { try { unlinkSync(filePath); } catch { /* ignore */ } }
     console.error("Template upload error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Upload failed" },
+      { error: "Upload failed" },
       { status: 500 }
     );
   }

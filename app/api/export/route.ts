@@ -9,14 +9,15 @@ import {
   HeadingLevel,
   convertInchesToTwip,
 } from "docx";
+import { exportSchema, validateBody } from "@/lib/validation";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/auth";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const PDFDocument = require("pdfkit") as typeof import("pdfkit");
-/** Strip the AI footer line from exported text */
+
 function stripAiFooter(text: string): string {
   return text.replace(/\n*"?AI-generated draft[^"]*"?\s*$/i, "").trim();
 }
-
-// --- Shared helpers ---
 
 function stripBold(text: string): string {
   return text.replace(/\*\*/g, "");
@@ -37,10 +38,7 @@ function isHeading(line: string): "title" | "h1" | "h2" | false {
   if (trimmed.startsWith("### ")) return "h2";
   if (trimmed.startsWith("## ")) return "h1";
   if (trimmed.startsWith("# ")) return "title";
-  // ALLCAPS lines — at least 4 alpha chars
-  if (trimmed.length >= 4 && trimmed === trimmed.toUpperCase() && /[A-Z]{4}/.test(trimmed)) {
-    return "h1";
-  }
+  if (trimmed.length >= 4 && trimmed === trimmed.toUpperCase() && /[A-Z]{4}/.test(trimmed)) return "h1";
   if (/^(ARTICLE|CLAUSE|SECTION)\s+\d+/i.test(trimmed)) return "h1";
   if (/^\d+\.\s+[A-Z]/.test(trimmed) && trimmed.length < 80) return "h2";
   return false;
@@ -61,8 +59,6 @@ function splitIntoBoldParts(text: string): Array<{ text: string; bold: boolean }
   });
 }
 
-// --- DOCX builder ---
-
 function buildDocxParagraphs(text: string): Paragraph[] {
   const lines = text.split("\n");
   const paragraphs: Paragraph[] = [];
@@ -72,7 +68,6 @@ function buildDocxParagraphs(text: string): Paragraph[] {
       paragraphs.push(new Paragraph({ spacing: { after: 80 } }));
       continue;
     }
-
     if (!line.trim()) {
       paragraphs.push(new Paragraph({ spacing: { after: 80 } }));
       continue;
@@ -130,8 +125,6 @@ function buildDocxParagraphs(text: string): Paragraph[] {
   return paragraphs;
 }
 
-// --- PDF builder ---
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function renderPdfLine(pdfDoc: any, text: string, indent: number) {
   const leftMargin = pdfDoc.page.margins.left;
@@ -140,26 +133,18 @@ function renderPdfLine(pdfDoc: any, text: string, indent: number) {
   const parts = splitIntoBoldParts(text);
 
   if (parts.length === 1 && !parts[0].bold) {
-    // Simple line — no bold
     pdfDoc.font("Times-Roman").fontSize(11).text(parts[0].text, leftMargin + indent, undefined, {
-      width: usableWidth,
-      lineGap: 3,
+      width: usableWidth, lineGap: 3,
     });
     return;
   }
 
-  // Multi-part with inline bold
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
     const isLast = i === parts.length - 1;
     pdfDoc.font(part.bold ? "Times-Bold" : "Times-Roman").fontSize(11);
-
     if (i === 0) {
-      pdfDoc.text(part.text, leftMargin + indent, undefined, {
-        width: usableWidth,
-        lineGap: 3,
-        continued: !isLast,
-      });
+      pdfDoc.text(part.text, leftMargin + indent, undefined, { width: usableWidth, lineGap: 3, continued: !isLast });
     } else {
       pdfDoc.text(part.text, { continued: !isLast });
     }
@@ -168,13 +153,18 @@ function renderPdfLine(pdfDoc: any, text: string, indent: number) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { documentId, format } = await request.json();
+    const auth = await requireAuth(request);
+    if (!auth.success) return auth.response;
 
-    if (!documentId || !format) {
-      return NextResponse.json({ error: "documentId and format are required" }, { status: 400 });
-    }
+    const rateCheck = checkRateLimit(request, "general");
+    if (!rateCheck.success) return rateCheck.response;
 
-    const doc = getDocument(documentId);
+    const body = await request.json();
+    const validation = validateBody(exportSchema, body);
+    if (!validation.success) return validation.response;
+    const { documentId, format } = validation.data;
+
+    const doc = await getDocument(documentId, auth.userId);
     if (!doc) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
@@ -184,7 +174,6 @@ export async function POST(request: NextRequest) {
 
     if (format === "docx") {
       const bodyParagraphs = buildDocxParagraphs(exportText);
-
       const docxFile = new DocxDocument({
         styles: {
           default: {
@@ -194,58 +183,39 @@ export async function POST(request: NextRequest) {
             },
           },
         },
-        sections: [
-          {
-            properties: {
-              page: {
-                margin: {
-                  top: convertInchesToTwip(1),
-                  right: convertInchesToTwip(1),
-                  bottom: convertInchesToTwip(1),
-                  left: convertInchesToTwip(1.25),
-                },
+        sections: [{
+          properties: {
+            page: {
+              margin: {
+                top: convertInchesToTwip(1), right: convertInchesToTwip(1),
+                bottom: convertInchesToTwip(1), left: convertInchesToTwip(1.25),
               },
             },
-            children: bodyParagraphs,
           },
-        ],
+          children: bodyParagraphs,
+        }],
       });
 
       const buffer = await Packer.toBuffer(docxFile);
-      const uint8 = new Uint8Array(buffer);
-
-      return new NextResponse(uint8, {
+      return new NextResponse(new Uint8Array(buffer), {
         headers: {
           "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           "Content-Disposition": `attachment; filename="${safeName}.docx"`,
         },
       });
-    } else if (format === "pdf") {
-      const pdfDoc = new PDFDocument({
-        size: "A4",
-        margins: { top: 72, bottom: 72, left: 72, right: 72 },
-      });
-
+    } else {
+      const pdfDoc = new PDFDocument({ size: "A4", margins: { top: 72, bottom: 72, left: 72, right: 72 } });
       const chunks: Buffer[] = [];
       pdfDoc.on("data", (chunk: Buffer) => chunks.push(chunk));
       const pdfReady = new Promise<Buffer>((resolve) => {
         pdfDoc.on("end", () => resolve(Buffer.concat(chunks)));
       });
 
-      // Render body
       const lines = exportText.split("\n");
       for (const line of lines) {
         const trimmed = line.trim();
-
-        if (isHorizontalRule(line)) {
-          pdfDoc.moveDown(0.3);
-          continue;
-        }
-
-        if (!trimmed) {
-          pdfDoc.moveDown(0.4);
-          continue;
-        }
+        if (isHorizontalRule(line)) { pdfDoc.moveDown(0.3); continue; }
+        if (!trimmed) { pdfDoc.moveDown(0.4); continue; }
 
         const heading = isHeading(line);
         const cleanLine = stripBold(stripMarkdownPrefix(trimmed));
@@ -253,8 +223,7 @@ export async function POST(request: NextRequest) {
         if (heading === "title") {
           pdfDoc.moveDown(0.3);
           pdfDoc.font("Times-Bold").fontSize(14).text(cleanLine, pdfDoc.page.margins.left, undefined, {
-            width: pdfDoc.page.width - pdfDoc.page.margins.left - pdfDoc.page.margins.right,
-            align: "center",
+            width: pdfDoc.page.width - pdfDoc.page.margins.left - pdfDoc.page.margins.right, align: "center",
           });
           pdfDoc.moveDown(0.3);
         } else if (heading === "h1") {
@@ -277,23 +246,19 @@ export async function POST(request: NextRequest) {
       }
 
       pdfDoc.end();
-
       const pdfBuffer = await pdfReady;
-      const uint8Pdf = new Uint8Array(pdfBuffer);
 
-      return new NextResponse(uint8Pdf, {
+      return new NextResponse(new Uint8Array(pdfBuffer), {
         headers: {
           "Content-Type": "application/pdf",
           "Content-Disposition": `attachment; filename="${safeName}.pdf"`,
         },
       });
     }
-
-    return NextResponse.json({ error: "Format must be 'docx' or 'pdf'" }, { status: 400 });
   } catch (error) {
     console.error("Export error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Export failed" },
+      { error: "Export failed" },
       { status: 500 }
     );
   }

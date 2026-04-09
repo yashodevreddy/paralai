@@ -7,9 +7,10 @@ ParaLAI is an AI-powered legal document platform built for Indian law firms. It 
 | Layer | Technology |
 |-------|-----------|
 | **Framework** | Next.js 14 (App Router) with TypeScript |
-| **Styling** | Tailwind CSS 3 |
+| **Styling** | Tailwind CSS 3 with light/dark mode (`next-themes`) |
 | **AI** | Anthropic Claude API (claude-opus-4-5) |
-| **Data Storage** | Local JSON files (no database) |
+| **Auth & Data** | Supabase (SSR auth + Postgres) |
+| **Validation** | Zod |
 | **PDF Extraction** | pdf-parse v2 |
 | **DOCX Extraction** | mammoth.js |
 | **PDF Export** | pdfkit |
@@ -21,52 +22,54 @@ ParaLAI is an AI-powered legal document platform built for Indian law firms. It 
 
 ```
 paralai/
-├── app/                    # Next.js App Router pages & API routes
-│   ├── page.tsx            # Dashboard
-│   ├── review/             # Module 1: Document Review
-│   │   ├── page.tsx        # Upload & document list
-│   │   └── [id]/page.tsx   # Analysis, risk summary, chat, editor
-│   ├── templates/          # Module 2: Template Library
-│   │   ├── page.tsx        # Template list with upload, search, filter
-│   │   └── [id]/page.tsx   # Template detail & variable view
-│   ├── generate/           # Module 3: Document Generation
-│   │   ├── page.tsx        # Path A (template) / Path B (description)
-│   │   └── [id]/page.tsx   # Generated doc with editor & assumptions panel
-│   └── api/                # Backend API routes
-│       ├── extract/        # Upload & AI extraction
-│       ├── analyse/        # AI risk analysis
-│       ├── chat/           # Document Q&A chat
-│       ├── generate/       # Document generation (Path A & B)
-│       ├── edit/           # AI inline editing
-│       ├── export/         # DOCX & PDF export
-│       ├── rename/         # Document rename
-│       ├── documents/      # List all documents
-│       ├── templates-list/ # List all templates
-│       └── templates-upload/ # Upload templates
-├── components/             # Shared UI components
-│   ├── navigation.tsx      # Top nav bar
-│   ├── upload-zone.tsx     # Drag & drop file upload
-│   ├── extraction-panel.tsx # Extracted metadata display
-│   ├── risk-summary.tsx    # Risk level & flags display
-│   ├── chat-panel.tsx      # Document chat interface
-│   ├── inline-editor.tsx   # Rich text contentEditable editor
-│   ├── compare-view.tsx    # Side-by-side diff view
-│   ├── assumptions-panel.tsx # Assumptions & required info sidebar
-│   ├── document-card.tsx   # Document list card
-│   └── template-card.tsx   # Template list card
-├── lib/                    # Shared utilities
-│   ├── types.ts            # TypeScript interfaces & constants
-│   ├── prompts.ts          # All Claude system prompts
-│   ├── anthropic.ts        # Claude API client
-│   ├── storage.ts          # JSON file read/write operations
-│   ├── extract-text.ts     # PDF & DOCX text extraction
-│   ├── parse-json.ts       # Safe JSON parsing from AI responses
-│   └── parse-assumptions.ts # Extract [ASSUMED] & [REQUIRED] markers
-├── data/                   # Local JSON data store
-│   ├── documents.json
-│   ├── templates.json
-│   └── conversations.json
-└── uploads/                # Uploaded file storage
+├── app/
+│   ├── page.tsx                 # Marketing landing page
+│   ├── layout.tsx               # Root layout + ThemeProvider (light/dark)
+│   ├── (auth)/                  # Public auth routes
+│   │   ├── login/
+│   │   ├── signup/
+│   │   └── callback/            # Supabase OAuth callback
+│   ├── (app)/                   # Authenticated app shell
+│   │   ├── layout.tsx           # Sidebar + AuthProvider
+│   │   ├── dashboard/
+│   │   ├── review/              # Module 1: Document Review
+│   │   ├── templates/           # Module 2: Template Library
+│   │   └── generate/            # Module 3: Document Generation
+│   └── api/                     # Backend API routes (all auth-gated)
+│       ├── extract/             # Upload & AI extraction
+│       ├── analyse/             # AI risk analysis
+│       ├── chat/                # Document Q&A chat
+│       ├── generate/            # Document generation (Path A & B)
+│       ├── generate/chat/       # Guided generation chat
+│       ├── edit/                # AI inline editing
+│       ├── export/              # DOCX & PDF export
+│       ├── rename/              # Document rename
+│       ├── documents/           # List documents
+│       ├── documents/delete/    # Delete document
+│       ├── templates-list/      # List templates
+│       ├── templates-upload/    # Upload templates
+│       └── templates-delete/    # Delete template
+├── components/                  # Shared UI components
+│   ├── navigation.tsx           # Sidebar nav with theme toggle
+│   ├── theme-provider.tsx       # next-themes wrapper
+│   ├── theme-toggle.tsx         # Sun/moon switcher button
+│   ├── auth-provider.tsx        # Supabase auth context
+│   ├── upload-zone.tsx, extraction-panel.tsx, risk-summary.tsx,
+│   ├── chat-panel.tsx, inline-editor.tsx, compare-view.tsx,
+│   ├── document-card.tsx, template-card.tsx, empty-state.tsx,
+│   ├── rename-modal.tsx, template-quick-use-modal.tsx
+├── lib/
+│   ├── types.ts                 # TypeScript interfaces & constants
+│   ├── prompts.ts               # All Claude system prompts
+│   ├── anthropic.ts             # Claude API client
+│   ├── storage.ts               # Supabase data access (user-scoped)
+│   ├── auth.ts                  # requireAuth helper for API routes
+│   ├── rate-limit.ts            # In-memory rate limiter
+│   ├── validation.ts            # Zod schemas + file validation
+│   ├── supabase/                # SSR + browser Supabase clients
+│   ├── extract-text.ts          # PDF & DOCX text extraction
+│   └── markdown-render.ts       # Markdown rendering helpers
+└── middleware.ts                # Supabase session refresh + security headers
 ```
 
 ## Modules
@@ -88,11 +91,16 @@ A rich text editor that works like a word processor. Lawyers give AI edit instru
 - **Review → Generate:** "Generate Our Version" carries extracted context to Module 3
 - **Generate → Review:** "Analyse This Document" sends generated text back for risk analysis
 
+## Theming
+
+Light and dark modes are supported via [`next-themes`](https://github.com/pacocoursey/next-themes). The theme defaults to the user's system preference and can be toggled from the sun/moon button in the sidebar (or top bar on mobile). Tailwind is configured with `darkMode: "class"`, and dark variants are applied across all pages, components, and the auth/landing surfaces.
+
 ## Getting Started
 
 ### Prerequisites
 - Node.js 18+
 - Anthropic API key
+- Supabase project (URL + anon key + service role key)
 
 ### Setup
 
@@ -104,18 +112,22 @@ cd paralai
 # Switch to development branch
 git checkout development
 
-# Install dependencies (auto-creates /data and /uploads directories)
+# Install dependencies
 npm install
 
 # Create environment file
 cp .env.example .env.local
-# Edit .env.local and add your ANTHROPIC_API_KEY
+# Edit .env.local and add:
+#   ANTHROPIC_API_KEY
+#   NEXT_PUBLIC_SUPABASE_URL
+#   NEXT_PUBLIC_SUPABASE_ANON_KEY
+#   SUPABASE_SERVICE_ROLE_KEY
 
 # Start development server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) — the app opens directly to the dashboard as Advocate Sharma (Sharma and Associates). No login required.
+Open [http://localhost:3000](http://localhost:3000), sign up or sign in, and you'll land on the dashboard.
 
 ### Build for Production
 
@@ -124,22 +136,17 @@ npm run build
 npm start
 ```
 
-## Default User
+## Authentication & Authorization
 
-Authentication is skipped for now. The app uses a hardcoded default user:
-
-```
-Name: Advocate Sharma
-Firm: Sharma and Associates
-```
+ParaLAI uses Supabase SSR auth. Every API route calls `requireAuth(request)` and every storage query is scoped to the authenticated user's ID, so users can only see and mutate their own documents, templates, and conversations. Auth state is refreshed in `middleware.ts`, which also sets security headers (CSP, HSTS, X-Frame-Options, etc.).
 
 ## Key Design Decisions
 
 1. **Full document context** — entire document text sent to Claude in every API call (no chunking, no RAG). Claude's 200k context window handles all legal documents.
 2. **Two text fields** — `originalText` (never changes) and `currentText` (updates with every edit). Compare view always diffs these two.
 3. **India jurisdiction only** — all prompts default to Indian law, Indian Contract Act 1872, Arbitration and Conciliation Act 1996.
-4. **No database** — everything stored in local JSON files in `/data`.
-5. **No re-uploads** — once text is extracted it stays in memory for the entire session.
+4. **User-scoped storage** — every Supabase query filters by `user_id`; no shared global state.
+5. **Files are transient** — uploads are deleted from disk immediately after text extraction; only the extracted text is persisted.
 
 ## License
 

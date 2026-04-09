@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import UploadZone from "@/components/upload-zone";
 import DocumentCard from "@/components/document-card";
+import { FileSearch } from "lucide-react";
+import EmptyState from "@/components/empty-state";
 import { Document } from "@/lib/types";
 
 export default function ReviewPage() {
@@ -33,19 +35,19 @@ export default function ReviewPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="animate-in space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy">Review Document</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">Review Document</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
           Upload a legal document for AI-powered analysis and risk assessment
         </p>
       </div>
 
       <UploadZone onUploadComplete={handleUploadComplete} />
 
-      {documents.length > 0 && (
+      {documents.length > 0 ? (
         <div>
-          <h2 className="mb-3 text-lg font-semibold text-navy">
+          <h2 className="mb-3 text-lg font-semibold text-navy dark:text-zinc-100">
             Previously Reviewed
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -62,6 +64,12 @@ export default function ReviewPage() {
             ))}
           </div>
         </div>
+      ) : (
+        <EmptyState
+          icon={FileSearch}
+          title="No documents reviewed yet"
+          description="Upload your first legal document above to get started with AI-powered risk analysis."
+        />
       )}
     </div>
   );

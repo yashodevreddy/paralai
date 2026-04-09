@@ -1,9 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getTemplates } from "@/lib/storage";
+import { requireAuth } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const templates = getTemplates();
+    const auth = await requireAuth(request);
+    if (!auth.success) return auth.response;
+
+    const rateCheck = checkRateLimit(request, "general");
+    if (!rateCheck.success) return rateCheck.response;
+
+    const templates = await getTemplates(auth.userId);
     return NextResponse.json({ templates });
   } catch (error) {
     console.error("Error loading templates:", error);

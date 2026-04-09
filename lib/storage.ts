@@ -1,90 +1,205 @@
-import fs from "fs";
-import path from "path";
+import { supabase } from "./supabase/server";
 import { v4 as uuidv4 } from "uuid";
 import { Document, Template, Conversation } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DOCUMENTS_FILE = path.join(DATA_DIR, "documents.json");
-const TEMPLATES_FILE = path.join(DATA_DIR, "templates.json");
-const CONVERSATIONS_FILE = path.join(DATA_DIR, "conversations.json");
+// --- Helper: map DB row to app types ---
 
-function readJsonFile<T>(filePath: string): T[] {
-  try {
-    const data = fs.readFileSync(filePath, "utf-8");
-    return JSON.parse(data) as T[];
-  } catch {
+function rowToDocument(row: Record<string, unknown>): Document {
+  const parties = (row.parties as { party1?: string; party2?: string }) || {};
+  return {
+    id: row.id as string,
+    fileName: row.file_name as string,
+    filePath: (row.file_path as string) || "",
+    originalText: row.original_text as string,
+    currentText: row.current_text as string,
+    documentType: (row.document_type as string) || "",
+    parties: { party1: parties.party1 || "", party2: parties.party2 || "" },
+    jurisdiction: (row.jurisdiction as string) || "India",
+    governingLaw: (row.governing_law as string) || "",
+    effectiveDate: (row.effective_date as string) || "",
+    summary: (row.summary as string) || "",
+    riskLevel: (row.risk_level as Document["riskLevel"]) || "",
+    riskFlags: (row.risk_flags as Document["riskFlags"]) || [],
+    extractedContext: (row.extracted_context as Document["extractedContext"]) || {
+      documentType: "", parties: { party1: "", party2: "" },
+      jurisdiction: "India", governingLaw: "", effectiveDate: "", summary: "",
+    },
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+function rowToTemplate(row: Record<string, unknown>): Template {
+  return {
+    id: row.id as string,
+    title: row.title as string,
+    category: (row.category as string) || "Other",
+    jurisdiction: (row.jurisdiction as string) || "India",
+    filePath: (row.file_path as string) || "",
+    originalText: row.original_text as string,
+    variables: (row.variables as string[]) || [],
+    variableSchema: (row.variable_schema as Template["variableSchema"]) || [],
+    version: (row.version as number) || 1,
+    scope: (row.scope as "firm" | "personal") || "personal",
+    createdAt: row.created_at as string,
+  };
+}
+
+function rowToConversation(row: Record<string, unknown>): Conversation {
+  return {
+    id: row.id as string,
+    documentId: row.document_id as string,
+    messages: (row.messages as Conversation["messages"]) || [],
+  };
+}
+
+// --- Documents ---
+
+export async function getDocuments(userId: string): Promise<Document[]> {
+  const { data, error } = await supabase
+    .from("documents")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error loading documents:", error);
     return [];
   }
+  return (data || []).map(rowToDocument);
 }
 
-function writeJsonFile<T>(filePath: string, data: T[]): void {
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
+export async function getDocument(id: string, userId: string): Promise<Document | undefined> {
+  const { data, error } = await supabase
+    .from("documents")
+    .select("*")
+    .eq("id", id)
+    .eq("user_id", userId)
+    .single();
+
+  if (error || !data) return undefined;
+  return rowToDocument(data);
 }
 
-// Documents
-export function getDocuments(): Document[] {
-  return readJsonFile<Document>(DOCUMENTS_FILE);
-}
+export async function saveDocument(doc: Document, userId: string): Promise<Document> {
+  const row = {
+    id: doc.id,
+    user_id: userId,
+    file_name: doc.fileName,
+    file_path: doc.filePath,
+    original_text: doc.originalText,
+    current_text: doc.currentText,
+    document_type: doc.documentType,
+    parties: doc.parties,
+    jurisdiction: doc.jurisdiction,
+    governing_law: doc.governingLaw,
+    effective_date: doc.effectiveDate,
+    summary: doc.summary,
+    risk_level: doc.riskLevel,
+    risk_flags: doc.riskFlags,
+    extracted_context: doc.extractedContext,
+    created_at: doc.createdAt,
+    updated_at: new Date().toISOString(),
+  };
 
-export function getDocument(id: string): Document | undefined {
-  const docs = getDocuments();
-  return docs.find((d) => d.id === id);
-}
+  const { error } = await supabase
+    .from("documents")
+    .upsert(row, { onConflict: "id" });
 
-export function saveDocument(doc: Document): Document {
-  const docs = getDocuments();
-  const index = docs.findIndex((d) => d.id === doc.id);
-  if (index >= 0) {
-    docs[index] = { ...doc, updatedAt: new Date().toISOString() };
-  } else {
-    docs.push(doc);
-  }
-  writeJsonFile(DOCUMENTS_FILE, docs);
+  if (error) console.error("Error saving document:", error);
   return doc;
 }
 
-export function deleteDocument(id: string): void {
-  const docs = getDocuments().filter((d) => d.id !== id);
-  writeJsonFile(DOCUMENTS_FILE, docs);
+export async function deleteDocument(id: string, userId: string): Promise<void> {
+  const { error } = await supabase.from("documents").delete().eq("id", id).eq("user_id", userId);
+  if (error) console.error("Error deleting document:", error);
 }
 
-// Templates
-export function getTemplates(): Template[] {
-  return readJsonFile<Template>(TEMPLATES_FILE);
-}
+// --- Templates ---
 
-export function getTemplate(id: string): Template | undefined {
-  const templates = getTemplates();
-  return templates.find((t) => t.id === id);
-}
+export async function getTemplates(userId: string): Promise<Template[]> {
+  const { data, error } = await supabase
+    .from("templates")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
 
-export function saveTemplate(template: Template): Template {
-  const templates = getTemplates();
-  const index = templates.findIndex((t) => t.id === template.id);
-  if (index >= 0) {
-    templates[index] = template;
-  } else {
-    templates.push(template);
+  if (error) {
+    console.error("Error loading templates:", error);
+    return [];
   }
-  writeJsonFile(TEMPLATES_FILE, templates);
+  return (data || []).map(rowToTemplate);
+}
+
+export async function getTemplate(id: string, userId: string): Promise<Template | undefined> {
+  const { data, error } = await supabase
+    .from("templates")
+    .select("*")
+    .eq("id", id)
+    .eq("user_id", userId)
+    .single();
+
+  if (error || !data) return undefined;
+  return rowToTemplate(data);
+}
+
+export async function saveTemplate(template: Template, userId: string): Promise<Template> {
+  const row = {
+    id: template.id,
+    user_id: userId,
+    title: template.title,
+    category: template.category,
+    jurisdiction: template.jurisdiction,
+    file_path: template.filePath,
+    original_text: template.originalText,
+    variables: template.variables,
+    variable_schema: template.variableSchema,
+    version: template.version,
+    scope: template.scope,
+    created_at: template.createdAt,
+  };
+
+  const { error } = await supabase
+    .from("templates")
+    .upsert(row, { onConflict: "id" });
+
+  if (error) console.error("Error saving template:", error);
   return template;
 }
 
-// Conversations
-export function getConversation(documentId: string): Conversation | undefined {
-  const convs = readJsonFile<Conversation>(CONVERSATIONS_FILE);
-  return convs.find((c) => c.documentId === documentId);
+export async function deleteTemplate(id: string, userId: string): Promise<void> {
+  const { error } = await supabase.from("templates").delete().eq("id", id).eq("user_id", userId);
+  if (error) console.error("Error deleting template:", error);
 }
 
-export function saveConversation(conv: Conversation): Conversation {
-  const convs = readJsonFile<Conversation>(CONVERSATIONS_FILE);
-  const index = convs.findIndex((c) => c.id === conv.id);
-  if (index >= 0) {
-    convs[index] = conv;
-  } else {
-    convs.push(conv);
-  }
-  writeJsonFile(CONVERSATIONS_FILE, convs);
+// --- Conversations ---
+
+export async function getConversation(documentId: string, userId: string): Promise<Conversation | undefined> {
+  const { data, error } = await supabase
+    .from("conversations")
+    .select("*")
+    .eq("document_id", documentId)
+    .eq("user_id", userId)
+    .single();
+
+  if (error || !data) return undefined;
+  return rowToConversation(data);
+}
+
+export async function saveConversation(conv: Conversation, userId: string): Promise<Conversation> {
+  const row = {
+    id: conv.id,
+    user_id: userId,
+    document_id: conv.documentId,
+    messages: conv.messages,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = await supabase
+    .from("conversations")
+    .upsert(row, { onConflict: "id" });
+
+  if (error) console.error("Error saving conversation:", error);
   return conv;
 }
 
