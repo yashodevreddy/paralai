@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 
 export async function getAuthUser() {
   const cookieStore = cookies();
@@ -44,6 +45,8 @@ export async function requireAuth(request: NextRequest): Promise<
       response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
     };
   }
+
+  Sentry.setUser({ id: user.id, email: user.email || undefined });
 
   return {
     success: true,

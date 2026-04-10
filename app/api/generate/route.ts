@@ -6,13 +6,14 @@ import { Document } from "@/lib/types";
 import { generateSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { assertWithinDocSize, BudgetExceededError, DocTooLargeError } from "@/lib/usage";
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth(request);
     if (!auth.success) return auth.response;
 
-    const rateCheck = checkRateLimit(request, "ai");
+    const rateCheck = await checkRateLimit(request, "ai", auth.userId);
     if (!rateCheck.success) return rateCheck.response;
 
     const body = await request.json();
@@ -54,10 +55,13 @@ List each issue found and correction made. If no issues, write "No issues found.
 
 Use the exact separator shown above.`;
 
+      assertWithinDocSize(filledText);
+
       generatedText = await callClaude(
         consistencyPrompt,
         [{ role: "user", content: `Filled document:\n\n${filledText}` }],
-        16000
+        16000,
+        { userId: auth.userId }
       );
 
       docType = template.category;
@@ -91,7 +95,8 @@ ${data.description}`;
       generatedText = await callClaude(
         GENERATION_PROMPT,
         [{ role: "user", content: prompt }],
-        16000
+        16000,
+        { userId: auth.userId }
       );
 
       docType = prefilledContext?.documentType || "Generated Document";
@@ -103,7 +108,8 @@ The descriptor should identify parties or purpose.
 Examples: NDA - Mutual TechCorp Partnership | Employment Agreement - Senior Developer Offer
 Return ONLY the title. Nothing else.`,
           [{ role: "user", content: data.description }],
-          25
+          25,
+          { userId: auth.userId, tier: "fast" }
         );
         const firstLine = titleResult.trim().split("\n")[0].replace(/["'*#`]/g, "").trim();
         docName = firstLine.split(/\s+/).slice(0, 8).join(" ") || "Generated Document";
@@ -142,6 +148,12 @@ Return ONLY the title. Nothing else.`,
     await saveDocument(doc, auth.userId);
     return NextResponse.json({ document: doc });
   } catch (error) {
+    if (error instanceof BudgetExceededError) {
+      return NextResponse.json({ error: "Daily AI budget exceeded" }, { status: 429 });
+    }
+    if (error instanceof DocTooLargeError) {
+      return NextResponse.json({ error: "Document is too large to process" }, { status: 413 });
+    }
     console.error("Generate error:", error);
     return NextResponse.json(
       { error: "Generation failed" },

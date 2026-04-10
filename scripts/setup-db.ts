@@ -67,19 +67,67 @@ CREATE TABLE IF NOT EXISTS public.conversations (
   CONSTRAINT conversations_user_document_unique UNIQUE (user_id, document_id)
 );
 
+-- Per-user daily Claude token usage (for spend cap enforcement)
+CREATE TABLE IF NOT EXISTS public.usage_log (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  day DATE NOT NULL,
+  input_tokens BIGINT NOT NULL DEFAULT 0,
+  output_tokens BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, day)
+);
+
+-- Distributed rate limiter (fixed-window counter, one row per identifier per minute)
+CREATE TABLE IF NOT EXISTS public.rate_limit (
+  identifier TEXT NOT NULL,
+  window_start TIMESTAMPTZ NOT NULL,
+  count INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (identifier, window_start)
+);
+
+CREATE OR REPLACE FUNCTION public.rate_limit_increment(
+  p_identifier TEXT,
+  p_minute TIMESTAMPTZ,
+  p_limit INT
+) RETURNS TABLE (new_count INT, exceeded BOOLEAN)
+LANGUAGE plpgsql
+AS $func$
+DECLARE
+  v_count INT;
+BEGIN
+  DELETE FROM public.rate_limit
+   WHERE identifier = p_identifier
+     AND window_start < p_minute - interval '5 minutes';
+
+  INSERT INTO public.rate_limit AS rl (identifier, window_start, count)
+       VALUES (p_identifier, p_minute, 1)
+  ON CONFLICT (identifier, window_start)
+  DO UPDATE SET count = rl.count + 1
+  RETURNING rl.count INTO v_count;
+
+  RETURN QUERY SELECT v_count, v_count > p_limit;
+END;
+$func$;
+
+GRANT EXECUTE ON FUNCTION public.rate_limit_increment(TEXT, TIMESTAMPTZ, INT) TO anon, authenticated, service_role;
+
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_documents_user ON public.documents(user_id);
 CREATE INDEX IF NOT EXISTS idx_templates_user ON public.templates(user_id);
 CREATE INDEX IF NOT EXISTS idx_conversations_user_document ON public.conversations(user_id, document_id);
+CREATE INDEX IF NOT EXISTS idx_usage_log_day ON public.usage_log(day);
+CREATE INDEX IF NOT EXISTS idx_rate_limit_window ON public.rate_limit(window_start);
 
 -- Row Level Security (defense-in-depth — app uses service_role which bypasses RLS)
 ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.usage_log ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "users_own_documents" ON public.documents;
 DROP POLICY IF EXISTS "users_own_templates" ON public.templates;
 DROP POLICY IF EXISTS "users_own_conversations" ON public.conversations;
+DROP POLICY IF EXISTS "users_read_own_usage" ON public.usage_log;
 
 CREATE POLICY "users_own_documents" ON public.documents
   FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
@@ -89,6 +137,9 @@ CREATE POLICY "users_own_templates" ON public.templates
 
 CREATE POLICY "users_own_conversations" ON public.conversations
   FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+CREATE POLICY "users_read_own_usage" ON public.usage_log
+  FOR SELECT USING (user_id = auth.uid());
 `;
 
 async function main() {

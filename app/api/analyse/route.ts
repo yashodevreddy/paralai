@@ -6,13 +6,14 @@ import { parseJsonFromResponse } from "@/lib/parse-json";
 import { analyseSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { assertWithinDocSize, BudgetExceededError, DocTooLargeError } from "@/lib/usage";
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth(request);
     if (!auth.success) return auth.response;
 
-    const rateCheck = checkRateLimit(request, "ai");
+    const rateCheck = await checkRateLimit(request, "ai", auth.userId);
     if (!rateCheck.success) return rateCheck.response;
 
     const body = await request.json();
@@ -25,10 +26,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
 
+    assertWithinDocSize(doc.currentText);
+
     const result = await callClaude(
       RISK_ANALYSIS_PROMPT,
       [{ role: "user", content: `Document text:\n\n${doc.currentText}` }],
-      4000
+      4000,
+      { userId: auth.userId }
     );
 
     let analysis;
@@ -54,6 +58,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ riskLevel: doc.riskLevel, riskFlags: doc.riskFlags });
   } catch (error) {
+    if (error instanceof BudgetExceededError) {
+      return NextResponse.json({ error: "Daily AI budget exceeded" }, { status: 429 });
+    }
+    if (error instanceof DocTooLargeError) {
+      return NextResponse.json({ error: "Document is too large to process" }, { status: 413 });
+    }
     console.error("Analyse error:", error);
     return NextResponse.json(
       { error: "Analysis failed" },

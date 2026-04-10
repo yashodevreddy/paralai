@@ -33,10 +33,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# data and uploads
-/data/*.json
-/uploads/*
-!uploads/.gitkeep
+# legacy local scratch dirs (storage is on Supabase)
+/data
+/uploads
 
 # temp project
 /paralai-temp

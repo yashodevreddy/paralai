@@ -1,20 +1,59 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { assertWithinBudget, recordUsage } from "./usage";
 
 const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
+/**
+ * Two model tiers:
+ *  - "premium" → Opus 4.5 for high-stakes generation, extraction, risk analysis,
+ *    and editing where every clause matters.
+ *  - "fast" → Sonnet 4.6 for chat / Q&A where Opus is overkill and the latency
+ *    + cost difference is significant.
+ */
+export type ClaudeTier = "premium" | "fast";
+
+const MODEL_FOR_TIER: Record<ClaudeTier, string> = {
+  premium: "claude-opus-4-5",
+  fast: "claude-sonnet-4-5",
+};
+
+export interface CallClaudeOptions {
+  /**
+   * If provided, the per-user daily token cap is enforced before the call and
+   * usage is recorded after. Omit only for unauthenticated/system calls.
+   */
+  userId?: string;
+  tier?: ClaudeTier;
+}
+
 export async function callClaude(
   systemPrompt: string,
   messages: Array<{ role: "user" | "assistant"; content: string }>,
-  maxTokens: number = 4000
+  maxTokens: number = 4000,
+  opts: CallClaudeOptions = {}
 ): Promise<string> {
+  const { userId, tier = "premium" } = opts;
+
+  if (userId) {
+    await assertWithinBudget(userId);
+  }
+
   const response = await client.messages.create({
-    model: "claude-opus-4-5",
+    model: MODEL_FOR_TIER[tier],
     max_tokens: maxTokens,
     system: systemPrompt,
     messages: messages,
   });
+
+  if (userId) {
+    void recordUsage(
+      userId,
+      response.usage?.input_tokens || 0,
+      response.usage?.output_tokens || 0
+    );
+  }
 
   const textBlock = response.content.find((block) => block.type === "text");
   if (!textBlock || textBlock.type !== "text") {

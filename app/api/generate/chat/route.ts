@@ -4,13 +4,14 @@ import { GENERATION_CHAT_PROMPT } from "@/lib/prompts";
 import { generateChatSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { BudgetExceededError } from "@/lib/usage";
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth(request);
     if (!auth.success) return auth.response;
 
-    const rateCheck = checkRateLimit(request, "ai");
+    const rateCheck = await checkRateLimit(request, "ai", auth.userId);
     if (!rateCheck.success) return rateCheck.response;
 
     const body = await request.json();
@@ -23,13 +24,19 @@ export async function POST(request: NextRequest) {
       content: m.content,
     }));
 
-    const reply = await callClaude(GENERATION_CHAT_PROMPT, claudeMessages, 2000);
+    const reply = await callClaude(GENERATION_CHAT_PROMPT, claudeMessages, 2000, {
+      userId: auth.userId,
+      tier: "fast",
+    });
 
     const readyToGenerate = reply.includes("[READY_TO_GENERATE]");
     const cleanReply = reply.replace(/\[READY_TO_GENERATE\]/g, "").trim();
 
     return NextResponse.json({ reply: cleanReply, readyToGenerate });
   } catch (error) {
+    if (error instanceof BudgetExceededError) {
+      return NextResponse.json({ error: "Daily AI budget exceeded" }, { status: 429 });
+    }
     console.error("Generate chat error:", error);
     return NextResponse.json(
       { error: "Chat failed" },

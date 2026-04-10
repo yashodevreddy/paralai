@@ -5,13 +5,14 @@ import { getDocument, saveDocument } from "@/lib/storage";
 import { editSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { assertWithinDocSize, BudgetExceededError, DocTooLargeError } from "@/lib/usage";
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth(request);
     if (!auth.success) return auth.response;
 
-    const rateCheck = checkRateLimit(request, "ai");
+    const rateCheck = await checkRateLimit(request, "ai", auth.userId);
     if (!rateCheck.success) return rateCheck.response;
 
     const body = await request.json();
@@ -24,10 +25,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
 
+    assertWithinDocSize(doc.currentText);
+
     const result = await callClaude(
       EDITOR_PROMPT,
       [{ role: "user", content: `Current document text:\n\n${doc.currentText}\n\n---\n\nInstructions:\n${instructions}` }],
-      16000
+      16000,
+      { userId: auth.userId }
     );
 
     // Parse changes summary — handle multiple separator formats the AI might use
@@ -59,6 +63,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ modifiedText, changesSummary, documentId: doc.id });
   } catch (error) {
+    if (error instanceof BudgetExceededError) {
+      return NextResponse.json({ error: "Daily AI budget exceeded" }, { status: 429 });
+    }
+    if (error instanceof DocTooLargeError) {
+      return NextResponse.json({ error: "Document is too large to process" }, { status: 413 });
+    }
     console.error("Edit error:", error);
     return NextResponse.json(
       { error: "Edit failed" },

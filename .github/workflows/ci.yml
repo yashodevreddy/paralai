@@ -1,0 +1,55 @@
+name: CI
+
+# Runs on every PR to main and on direct pushes to main. Keeps the main
+# branch green — catches build/lint/typecheck regressions before they land.
+#
+# Does NOT run E2E or security tests yet — those need a dedicated staging
+# Supabase project so CI doesn't churn the production DB. Add once staging exists.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  # Cancel older runs on the same branch so a quick follow-up push doesn't
+  # spend minutes finishing a stale build.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, lint, typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build
+        # Next build needs env vars to exist at build time even if they're
+        # only read at runtime. Dummy values here — the real values live in
+        # Vercel project settings, not in CI.
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
+          ANTHROPIC_API_KEY: placeholder-anthropic-key
+        run: npm run build

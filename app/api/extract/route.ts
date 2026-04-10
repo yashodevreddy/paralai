@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFileSync, unlinkSync } from "fs";
 import path from "path";
 import { extractText } from "@/lib/extract-text";
 import { callClaude } from "@/lib/anthropic";
@@ -10,14 +9,14 @@ import { Document } from "@/lib/types";
 import { validateFile } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { assertWithinDocSize, BudgetExceededError, DocTooLargeError } from "@/lib/usage";
 
 export async function POST(request: NextRequest) {
-  let filePath = "";
   try {
     const auth = await requireAuth(request);
     if (!auth.success) return auth.response;
 
-    const rateCheck = checkRateLimit(request, "ai");
+    const rateCheck = await checkRateLimit(request, "ai", auth.userId);
     if (!rateCheck.success) return rateCheck.response;
 
     const formData = await request.formData();
@@ -30,24 +29,20 @@ export async function POST(request: NextRequest) {
 
     const arrayBuffer = await file!.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const fileName = `${generateId()}-${path.basename(file!.name)}`;
-    filePath = path.join(process.cwd(), "uploads", fileName);
-    writeFileSync(filePath, buffer);
 
     const text = await extractText(buffer, ext);
-
-    // Clean up uploaded file after text extraction
-    try { unlinkSync(filePath); } catch { /* ignore cleanup errors */ }
-    filePath = "";
 
     if (!text.trim()) {
       return NextResponse.json({ error: "Could not extract text from the file" }, { status: 400 });
     }
 
+    assertWithinDocSize(text);
+
     const extractionResult = await callClaude(
       EXTRACTION_PROMPT,
       [{ role: "user", content: `Document text:\n\n${text}` }],
-      2000
+      2000,
+      { userId: auth.userId }
     );
 
     let extracted;
@@ -116,8 +111,12 @@ export async function POST(request: NextRequest) {
     await saveDocument(doc, auth.userId);
     return NextResponse.json({ document: doc });
   } catch (error) {
-    // Clean up file on error
-    if (filePath) { try { unlinkSync(filePath); } catch { /* ignore */ } }
+    if (error instanceof BudgetExceededError) {
+      return NextResponse.json({ error: "Daily AI budget exceeded" }, { status: 429 });
+    }
+    if (error instanceof DocTooLargeError) {
+      return NextResponse.json({ error: "Document is too large to process" }, { status: 413 });
+    }
     console.error("Extract error:", error);
     return NextResponse.json(
       { error: "Extraction failed" },

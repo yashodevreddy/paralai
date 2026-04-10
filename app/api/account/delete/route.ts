@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     const auth = await requireAuth(request);
     if (!auth.success) return auth.response;
 
-    const rateCheck = checkRateLimit(request, "general");
+    const rateCheck = await checkRateLimit(request, "general", auth.userId);
     if (!rateCheck.success) return rateCheck.response;
 
     const body = await request.json();

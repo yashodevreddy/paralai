@@ -25,8 +25,6 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { writeFileSync, readFileSync, unlinkSync, existsSync, mkdirSync } from "fs";
-import path from "path";
 import { Document, Packer, Paragraph, TextRun } from "docx";
 
 const BASE = process.env.TEST_BASE_URL || "http://localhost:3000";
@@ -141,10 +139,6 @@ async function buildTestDocx(): Promise<Buffer> {
 
 async function main() {
   console.log(`\n=== ParaLAI E2E Test Suite ===\nTarget: ${BASE}\n`);
-
-  // Ensure uploads directory exists (the API route expects it)
-  const uploadsDir = path.join(process.cwd(), "uploads");
-  if (!existsSync(uploadsDir)) mkdirSync(uploadsDir, { recursive: true });
 
   console.log("Creating throwaway test user...");
   const user = await createTestUser();

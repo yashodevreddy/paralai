@@ -235,17 +235,30 @@ async function main() {
     );
 
     // --- Test 6: rate limiting triggers 429 (runs last because it exhausts quota) ---
-    console.log("\n[6] Rate limiting (general = 60/min; fire 70 rapid requests to /api/documents)");
-    let rlHit429 = false;
-    for (let i = 0; i < 70; i++) {
-      const r = await apiCall("GET", "/api/documents", userA);
-      if (r.status === 429) {
-        rlHit429 = true;
-        record(`Rate limit triggered at request ${i + 1}`, true);
-        break;
-      }
+    // Fires in parallel so all requests land in the same minute bucket — sequential
+    // bursts can straddle a minute boundary and split the count across two windows,
+    // causing a false negative even though the limiter is working correctly.
+    console.log("\n[6] Rate limiting (general = 60/min; fire 80 parallel requests to /api/documents)");
+
+    // Wait until we're at least 3 seconds into the current minute so a fast
+    // burst of ~80 requests is guaranteed to finish before the next minute rolls.
+    const msIntoMinute = Date.now() % 60_000;
+    if (msIntoMinute > 50_000) {
+      const waitMs = 60_000 - msIntoMinute + 500;
+      console.log(`  (waiting ${waitMs}ms for fresh minute bucket)`);
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
-    if (!rlHit429) record("Rate limit did not trigger after 70 requests", false);
+
+    const burst = await Promise.all(
+      Array.from({ length: 80 }, () => apiCall("GET", "/api/documents", userA))
+    );
+    const count429 = burst.filter((r) => r.status === 429).length;
+    const count200 = burst.filter((r) => r.status === 200).length;
+    record(
+      "Rate limit enforced (60/min general)",
+      count429 > 0 && count200 <= 60,
+      `200s=${count200}, 429s=${count429}`
+    );
   } finally {
     console.log("\nCleaning up test users...");
     try { await deleteTestUser(userA.id); } catch { /* already deleted */ }
