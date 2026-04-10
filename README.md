@@ -8,8 +8,10 @@ ParaLAI is an AI-powered legal document platform built for Indian law firms. It 
 |-------|-----------|
 | **Framework** | Next.js 14 (App Router) with TypeScript |
 | **Styling** | Tailwind CSS 3 with light/dark mode (`next-themes`) |
-| **AI** | Anthropic Claude API (claude-opus-4-5) |
-| **Auth & Data** | Supabase (SSR auth + Postgres) |
+| **AI** | Anthropic Claude API (Opus 4.5 for drafting/analysis, Sonnet 4.5 for chat) |
+| **Auth & Data** | Supabase (SSR auth + Postgres + RLS) |
+| **Error Tracking** | Sentry |
+| **CI** | GitHub Actions |
 | **Validation** | Zod |
 | **PDF Extraction** | pdf-parse v2 |
 | **DOCX Extraction** | mammoth.js |
@@ -35,6 +37,9 @@ paralai/
 │   │   ├── review/              # Module 1: Document Review
 │   │   ├── templates/           # Module 2: Template Library
 │   │   └── generate/            # Module 3: Document Generation
+│   ├── (public)/                # Unauthenticated public pages
+│   │   ├── terms/               # Terms of Service
+│   │   └── privacy/             # Privacy Policy (DPDP Act 2023)
 │   └── api/                     # Backend API routes (all auth-gated)
 │       ├── extract/             # Upload & AI extraction
 │       ├── analyse/             # AI risk analysis
@@ -49,7 +54,8 @@ paralai/
 │       ├── templates-list/      # List templates
 │       ├── templates-upload/    # Upload templates
 │       ├── templates-delete/    # Delete template
-│       └── account/delete/      # Delete account (CASCADE wipes user data)
+│       ├── account/delete/      # Delete account (CASCADE wipes user data)
+│       └── health/              # Health check (pings Supabase)
 ├── components/                  # Shared UI components
 │   ├── navigation.tsx           # Sidebar nav with theme toggle
 │   ├── theme-provider.tsx       # next-themes wrapper
@@ -62,15 +68,19 @@ paralai/
 ├── lib/
 │   ├── types.ts                 # TypeScript interfaces & constants
 │   ├── prompts.ts               # All Claude system prompts
-│   ├── anthropic.ts             # Claude API client
+│   ├── anthropic.ts             # Claude API client (two-tier: Opus + Sonnet)
+│   ├── usage.ts                 # Per-user daily token budget + doc size guard
 │   ├── storage.ts               # Supabase data access (user-scoped)
-│   ├── auth.ts                  # requireAuth helper for API routes
-│   ├── rate-limit.ts            # In-memory rate limiter
+│   ├── auth.ts                  # requireAuth helper + Sentry user tagging
+│   ├── rate-limit.ts            # Distributed rate limiter (Postgres-backed)
 │   ├── validation.ts            # Zod schemas + file validation
 │   ├── supabase/                # SSR + browser Supabase clients
 │   ├── extract-text.ts          # PDF & DOCX text extraction
 │   └── markdown-render.ts       # Markdown rendering helpers
 ├── middleware.ts                # Supabase session refresh + security headers
+├── instrumentation.ts          # Sentry server/edge init
+├── sentry.*.config.ts          # Sentry client/server/edge configs
+├── .github/workflows/ci.yml   # CI: lint, typecheck, build on every PR
 └── scripts/
     ├── setup-db.ts              # Provision Supabase tables for a fresh project
     ├── migrations/              # SQL migrations for existing projects
@@ -104,9 +114,10 @@ Light and dark modes are supported via [`next-themes`](https://github.com/pacoco
 ## Getting Started
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 20+ (pinned via `.nvmrc`)
 - Anthropic API key
 - Supabase project (URL + anon key + service role key)
+- Sentry DSN (optional — for error tracking)
 
 ### Setup
 
@@ -128,6 +139,7 @@ cp .env.example .env.local
 #   NEXT_PUBLIC_SUPABASE_URL
 #   NEXT_PUBLIC_SUPABASE_ANON_KEY
 #   SUPABASE_SERVICE_ROLE_KEY
+#   SENTRY_DSN (optional)
 
 # Start development server
 npm run dev
@@ -142,11 +154,27 @@ npm run build
 npm start
 ```
 
-## Authentication & Authorization
+## Security & Infrastructure
 
-ParaLAI uses Supabase SSR auth. Every API route calls `requireAuth(request)` and every storage query is scoped to the authenticated user's ID, so users can only see and mutate their own documents, templates, and conversations. Auth state is refreshed in `middleware.ts`, which also sets security headers (CSP, HSTS, X-Frame-Options, etc.).
+### Authentication & Authorization
+Supabase SSR auth. Every API route calls `requireAuth(request)` and every storage query is scoped to the authenticated user's ID. Auth state is refreshed in `middleware.ts`, which also sets security headers (CSP, HSTS, X-Frame-Options, etc.).
 
-Inputs are validated with Zod schemas in `lib/validation.ts` (UUIDs, file types, payload shapes), and a per-user/per-route in-memory rate limiter in `lib/rate-limit.ts` returns `429` when limits are exceeded.
+### Rate Limiting
+Distributed rate limiter backed by a Postgres table (`rate_limit`) and an atomic `rate_limit_increment` SQL function. Fixed-window counter — one row per identifier per minute. Limits: 20 req/min for AI routes, 60 req/min for general routes. Fails open if Supabase is unreachable.
+
+### AI Spend Protection
+- **Two-tier model routing:** Opus 4.5 for high-stakes work (extraction, analysis, editing, generation). Sonnet 4.5 for chat/Q&A (~5x cheaper).
+- **Per-user daily token budget:** 500k tokens/day tracked in `usage_log` table. Returns 429 when exceeded.
+- **Document size guard:** Rejects documents over 400k characters before calling Claude.
+
+### Validation
+Zod schemas in `lib/validation.ts` validate all inputs (UUIDs, file types, payload shapes). File uploads are limited to 10MB, PDF/DOCX only.
+
+### Error Tracking
+Sentry captures all unhandled errors (client, server, edge) with user ID tagging via `requireAuth`. Error boundaries (`app/error.tsx`, `app/global-error.tsx`) catch React crashes and forward to Sentry.
+
+### CI
+GitHub Actions runs lint, typecheck, and production build on every PR to `main`.
 
 ## Database Setup
 
@@ -178,7 +206,9 @@ Both create throwaway users via the Supabase admin API and clean up after themse
 2. **Two text fields** — `originalText` (never changes) and `currentText` (updates with every edit). Compare view always diffs these two.
 3. **India jurisdiction only** — all prompts default to Indian law, Indian Contract Act 1872, Arbitration and Conciliation Act 1996.
 4. **User-scoped storage** — every Supabase query filters by `user_id`; no shared global state.
-5. **Files are transient** — uploads are deleted from disk immediately after text extraction; only the extracted text is persisted.
+5. **Files are transient** — uploads are processed in-memory (Buffer → pdf-parse/mammoth); no disk writes. Only extracted text is persisted.
+6. **Fail-open rate limiter** — if Supabase is unreachable, requests pass through rather than blocking the app. Other code paths would already be broken.
+7. **DPDP Act 2023 compliance** — privacy policy discloses Anthropic as sub-processor, provides grievance officer contact, documents data retention and deletion flows.
 
 ## License
 
