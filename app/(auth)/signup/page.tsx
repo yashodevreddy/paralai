@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Turnstile } from "@marsidev/react-turnstile";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Scale, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
+
+// Only enforce Turnstile in envs where the site key is provisioned.
+// Local dev without a Cloudflare site key falls through to the no-captcha flow.
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export default function SignUpPage() {
   const [name, setName] = useState("");
@@ -13,24 +18,30 @@ export default function SignUpPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const supabase = createSupabaseBrowserClient();
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setLoading(true);
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters");
-      setLoading(false);
       return;
     }
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setError("Please complete the captcha");
+      return;
+    }
+
+    setLoading(true);
 
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: { name },
+        ...(captchaToken ? { captchaToken } : {}),
       },
     });
 
@@ -140,6 +151,18 @@ export default function SignUpPage() {
               </button>
             </div>
           </div>
+
+          {TURNSTILE_SITE_KEY && (
+            <div className="flex justify-center">
+              <Turnstile
+                siteKey={TURNSTILE_SITE_KEY}
+                onSuccess={setCaptchaToken}
+                onError={() => setCaptchaToken(null)}
+                onExpire={() => setCaptchaToken(null)}
+                options={{ theme: "auto", size: "normal" }}
+              />
+            </div>
+          )}
 
           <button
             type="submit"

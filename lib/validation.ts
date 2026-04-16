@@ -31,9 +31,17 @@ export const exportSchema = z.object({
   format: z.enum(["docx", "pdf"], "format must be 'docx' or 'pdf'"),
 });
 
-const generatePathA = z.object({
+const generatePathAById = z.object({
   generationPath: z.literal("A"),
   templateId: z.string().uuid("templateId must be a valid UUID"),
+  variables: z.record(z.string(), z.string()).optional(),
+});
+
+const generatePathAInline = z.object({
+  generationPath: z.literal("A"),
+  templateText: z.string().min(1, "templateText is required").max(500000),
+  templateCategory: z.string().min(1).max(100),
+  templateTitle: z.string().min(1).max(500),
   variables: z.record(z.string(), z.string()).optional(),
 });
 
@@ -52,7 +60,7 @@ const generatePathB = z.object({
   }).optional(),
 });
 
-export const generateSchema = z.union([generatePathA, generatePathB]);
+export const generateSchema = z.union([generatePathAById, generatePathAInline, generatePathB]);
 
 export const generateChatSchema = z.object({
   messages: z.array(
@@ -70,6 +78,36 @@ export const renameSchema = z.object({
 
 export const templateDeleteSchema = z.object({
   templateId: templateIdSchema,
+});
+
+export const accountUpdateSchema = z.object({
+  name: z.string().trim().min(1, "name is required").max(120, "name too long"),
+  firmName: z.string().trim().max(120, "firm name too long").optional(),
+});
+
+export const templateSaveSchema = z.object({
+  title: z.string().min(1, "title is required").max(500),
+  category: z.string().min(1, "category is required").max(100),
+  jurisdiction: z.string().min(1).max(100).default("India"),
+  originalText: z.string().min(1, "originalText is required").max(500000),
+  variables: z.array(z.string()),
+  variableSchema: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      type: z.enum(["text", "date", "number"]),
+    })
+  ),
+});
+
+// Fields accompanying a multipart/form-data template upload. The file itself is
+// validated separately via validateFile(); this covers everything else that
+// ships alongside in the FormData body.
+export const templateUploadFieldsSchema = z.object({
+  title: z.string().trim().max(500).optional().default(""),
+  category: z.string().trim().min(1).max(100).default("Other"),
+  jurisdiction: z.string().trim().min(1).max(100).default("India"),
+  scope: z.enum(["firm", "personal"]).default("firm"),
 });
 
 // --- File upload constants ---

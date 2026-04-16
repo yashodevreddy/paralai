@@ -2,23 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Scale, FileSearch, Library, FilePlus, LayoutDashboard, Menu, X, LogOut, Trash2 } from "lucide-react";
+import { Scale, FileText, Library, FilePlus, LayoutDashboard, Menu, X, LogOut, Settings } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-import DeleteAccountModal from "@/components/delete-account-modal";
 import { useState } from "react";
 
 const navLinks = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/review", label: "Review", icon: FileSearch },
+  { href: "/review", label: "Documents", icon: FileText },
   { href: "/templates", label: "Templates", icon: Library },
   { href: "/generate", label: "Generate", icon: FilePlus },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export default function Navigation() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const { userProfile, signOut } = useAuth();
 
   const displayName = userProfile?.name || "User";
@@ -78,16 +77,10 @@ export default function Navigation() {
           </div>
           <ThemeToggle />
           <button
-            onClick={() => setDeleteOpen(true)}
-            className="btn-press rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:text-zinc-500 dark:hover:bg-red-500/10 dark:hover:text-red-400"
-            title="Delete account"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-          <button
             onClick={signOut}
             className="btn-press rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:text-zinc-500 dark:hover:bg-red-500/10 dark:hover:text-red-400"
             title="Sign out"
+            aria-label="Sign out"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -112,6 +105,8 @@ export default function Navigation() {
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             className="rounded-lg p-2 text-slate-600 hover:bg-stone-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -134,16 +129,6 @@ export default function Navigation() {
       )}
 
       <div className="h-14 lg:hidden" />
-
-      <DeleteAccountModal
-        isOpen={deleteOpen}
-        userEmail={userProfile?.email || ""}
-        onClose={() => setDeleteOpen(false)}
-        onDeleted={async () => {
-          await signOut();
-          window.location.href = "/";
-        }}
-      />
     </>
   );
 }

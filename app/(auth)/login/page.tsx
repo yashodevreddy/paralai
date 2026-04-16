@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Turnstile } from "@marsidev/react-turnstile";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Scale, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
+
+// Only enforce Turnstile in envs where the site key is provisioned.
+// Local dev without a Cloudflare site key falls through to the no-captcha flow.
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -11,14 +16,27 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const supabase = createSupabaseBrowserClient();
+  const resetSuccess =
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("reset") === "1";
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setError("Please complete the captcha");
+      return;
+    }
+
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
+    });
 
     if (error) {
       setError(error.message);
@@ -50,6 +68,11 @@ export default function LoginPage() {
       </div>
 
       <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        {resetSuccess && !error && (
+          <div className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+            Password updated. Sign in with your new password.
+          </div>
+        )}
         {error && (
           <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">
             {error}
@@ -70,7 +93,15 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-200">Password</label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="block text-sm font-medium text-slate-700 dark:text-zinc-200">Password</label>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-medium text-accent hover:underline dark:text-amber-400"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -89,6 +120,18 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+
+          {TURNSTILE_SITE_KEY && (
+            <div className="flex justify-center">
+              <Turnstile
+                siteKey={TURNSTILE_SITE_KEY}
+                onSuccess={setCaptchaToken}
+                onError={() => setCaptchaToken(null)}
+                onExpire={() => setCaptchaToken(null)}
+                options={{ theme: "auto", size: "normal" }}
+              />
+            </div>
+          )}
 
           <button
             type="submit"

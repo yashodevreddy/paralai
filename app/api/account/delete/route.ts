@@ -4,6 +4,8 @@ import { z } from "zod";
 import { requireAuth } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { validateBody } from "@/lib/validation";
+import { sendEmail, goodbyeEmail } from "@/lib/email";
+import { logger } from "@/lib/logger";
 
 // Account deletion must require the user to retype their email as a
 // soft safety check, same pattern as GitHub / Stripe / Supabase's own UI.
@@ -39,9 +41,17 @@ export async function POST(request: NextRequest) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
 
+    // Fire the goodbye email before deletion so the user gets a confirmation
+    // even if downstream admin.deleteUser succeeds. Email deliverability must
+    // never block the user from deleting, so failures are logged and swallowed.
+    const { subject, html } = goodbyeEmail(auth.email);
+    await sendEmail({ to: auth.email, subject, html }).catch((err) => {
+      logger.error({ err, userId: auth.userId }, "Goodbye email failed, continuing with deletion");
+    });
+
     const { error: deleteError } = await adminClient.auth.admin.deleteUser(auth.userId);
     if (deleteError) {
-      console.error("Account deletion error:", deleteError);
+      logger.error({ err: deleteError, userId: auth.userId }, "Account deletion failed");
       return NextResponse.json(
         { error: "Failed to delete account" },
         { status: 500 }
@@ -50,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Account deletion error:", error);
+    logger.error({ err: error }, "Account deletion threw");
     return NextResponse.json(
       { error: "Account deletion failed" },
       { status: 500 }
