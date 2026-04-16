@@ -1,0 +1,469 @@
+"use client";
+
+import { useState, useEffect, useRef, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FileText, PenTool, Loader2, ArrowRight, Send, Wand2 } from "lucide-react";
+import { Template, ExtractedContext } from "@/lib/types";
+import { stripMarkdown } from "@/lib/markdown";
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+function GenerateContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [selectedPath, setSelectedPath] = useState<"A" | "B" | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
+  const [variableValues, setVariableValues] = useState<Record<string, string>>({});
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [prefilledContext, setPrefilledContext] = useState<ExtractedContext | null>(null);
+
+  // Path B chat state
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [isChatting, setIsChatting] = useState(false);
+  const [readyToGenerate, setReadyToGenerate] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Handle Bridge 1 and URL params
+  useEffect(() => {
+    const bridge = searchParams.get("bridge");
+    const contextStr = searchParams.get("context");
+    const pathParam = searchParams.get("path");
+    const templateIdParam = searchParams.get("templateId");
+
+    if (bridge === "review" && contextStr) {
+      try {
+        const context = JSON.parse(decodeURIComponent(contextStr)) as ExtractedContext;
+        setPrefilledContext(context);
+      } catch {
+        // ignore
+      }
+    }
+
+    if (pathParam === "A") {
+      setSelectedPath("A");
+      if (templateIdParam) {
+        setSelectedTemplateId(templateIdParam);
+      }
+    }
+  }, [searchParams]);
+
+  // Load templates
+  useEffect(() => {
+    const loadTemplates = async () => {
+      try {
+        const res = await fetch("/api/templates-list");
+        if (res.ok) {
+          const data = await res.json();
+          setTemplates(data.templates || []);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadTemplates();
+  }, []);
+
+  // Load selected template details
+  useEffect(() => {
+    if (selectedTemplateId) {
+      const tmpl = templates.find((t) => t.id === selectedTemplateId);
+      if (tmpl) {
+        setSelectedTemplate(tmpl);
+        // Pre-fill variables from context
+        const initial: Record<string, string> = {};
+        tmpl.variables.forEach((v) => {
+          if (prefilledContext) {
+            const key = v.toLowerCase();
+            if (key.includes("party") && key.includes("1"))
+              initial[v] = prefilledContext.parties.party1;
+            else if (key.includes("party") && key.includes("2"))
+              initial[v] = prefilledContext.parties.party2;
+            else if (key.includes("jurisdiction"))
+              initial[v] = prefilledContext.jurisdiction;
+            else if (key.includes("date"))
+              initial[v] = prefilledContext.effectiveDate;
+            else if (key.includes("governing") || key.includes("law"))
+              initial[v] = prefilledContext.governingLaw;
+            else initial[v] = "";
+          } else {
+            initial[v] = "";
+          }
+        });
+        setVariableValues(initial);
+      }
+    }
+  }, [selectedTemplateId, templates, prefilledContext]);
+
+  // Auto-scroll chat
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
+  // Initialize chat with AI greeting when Path B is selected
+  useEffect(() => {
+    if (selectedPath === "B" && chatMessages.length === 0) {
+      const greeting = prefilledContext
+        ? `I see you're coming from a document review. I have some context: ${prefilledContext.documentType} between ${prefilledContext.parties.party1} and ${prefilledContext.parties.party2}, jurisdiction ${prefilledContext.jurisdiction}.\n\nWould you like me to draft a similar document with these details, or would you like to change anything?`
+        : "What type of legal document do you need? Please include the parties involved, the purpose, and any specific terms you'd like.";
+      setChatMessages([{ role: "assistant", content: greeting }]);
+    }
+  }, [selectedPath, prefilledContext, chatMessages.length]);
+
+  const sendChatMessage = async () => {
+    if (!chatInput.trim() || isChatting) return;
+
+    const userMessage = chatInput.trim();
+    const newMessages: ChatMessage[] = [...chatMessages, { role: "user", content: userMessage }];
+    setChatMessages(newMessages);
+    setChatInput("");
+    setIsChatting(true);
+
+    try {
+      const res = await fetch("/api/generate/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: newMessages }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Chat failed");
+      }
+
+      const data = await res.json();
+      setChatMessages([...newMessages, { role: "assistant", content: stripMarkdown(data.reply) }]);
+      if (data.readyToGenerate) {
+        setReadyToGenerate(true);
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Chat failed");
+    } finally {
+      setIsChatting(false);
+    }
+  };
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    try {
+      const body: Record<string, unknown> = {
+        generationPath: selectedPath,
+      };
+
+      if (selectedPath === "A") {
+        body.templateId = selectedTemplateId;
+        body.variables = variableValues;
+      } else {
+        // Build description from chat transcript
+        const transcript = chatMessages
+          .map((m) => `${m.role === "user" ? "Lawyer" : "Assistant"}: ${m.content}`)
+          .join("\n\n");
+        body.description = transcript;
+        if (prefilledContext) {
+          body.prefilledContext = prefilledContext;
+        }
+      }
+
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Generation failed");
+      }
+
+      const data = await res.json();
+      router.push(`/review/${data.document.id}`);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Generation failed");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">Generate Document</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+          Create a legal document from a template or plain English description
+        </p>
+      </div>
+
+      {/* Pre-filled context banner */}
+      {prefilledContext && (
+        <div className="rounded-2xl border border-accent/20 dark:border-amber-500/30 bg-accent/5 dark:bg-amber-500/10 p-4">
+          <p className="text-sm font-medium text-accent dark:text-amber-400">
+            Context carried from document review
+          </p>
+          <p className="mt-1 text-xs text-slate-600 dark:text-zinc-300">
+            {prefilledContext.documentType} — {prefilledContext.parties.party1} &{" "}
+            {prefilledContext.parties.party2} — {prefilledContext.jurisdiction}
+          </p>
+        </div>
+      )}
+
+      {/* Path Selection */}
+      {!selectedPath && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <button
+            onClick={() => setSelectedPath("A")}
+            className="group flex flex-col items-start rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm text-left transition-all hover:border-accent/30 dark:hover:border-amber-500/30 hover:shadow-md"
+          >
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <FileText className="h-6 w-6" />
+            </div>
+            <h3 className="text-lg font-semibold text-navy dark:text-zinc-100">
+              Path A: Use a Template
+            </h3>
+            <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+              Select a template, fill in variables, and generate a consistent document
+            </p>
+            <span className="mt-4 flex items-center gap-1 text-sm font-medium text-accent dark:text-amber-400">
+              Select template
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          </button>
+
+          <button
+            onClick={() => setSelectedPath("B")}
+            className="group flex flex-col items-start rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm text-left transition-all hover:border-accent/30 dark:hover:border-amber-500/30 hover:shadow-md"
+          >
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400">
+              <PenTool className="h-6 w-6" />
+            </div>
+            <h3 className="text-lg font-semibold text-navy dark:text-zinc-100">
+              Path B: Describe What You Need
+            </h3>
+            <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+              Chat with the AI to describe what you need and it will draft the complete document
+            </p>
+            <span className="mt-4 flex items-center gap-1 text-sm font-medium text-accent dark:text-amber-400">
+              Start describing
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Path A: Template Selection and Variables */}
+      {selectedPath === "A" && (
+        <div className="space-y-4">
+          <button
+            onClick={() => {
+              setSelectedPath(null);
+              setSelectedTemplateId("");
+              setSelectedTemplate(null);
+            }}
+            className="text-sm text-accent dark:text-amber-400 hover:underline"
+          >
+            &larr; Back to path selection
+          </button>
+
+          {!selectedTemplate ? (
+            <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
+              <h3 className="mb-4 text-sm font-semibold text-navy dark:text-zinc-100">
+                Select a Template
+              </h3>
+              {templates.length === 0 ? (
+                <p className="text-sm text-slate-500 dark:text-zinc-400">
+                  No templates available. Upload templates first in the Template Library.
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {templates.map((tmpl) => (
+                    <button
+                      key={tmpl.id}
+                      onClick={() => setSelectedTemplateId(tmpl.id)}
+                      className="flex flex-col items-start rounded-lg border border-stone-200 dark:border-zinc-800 p-4 text-left transition-all hover:border-accent/30 dark:hover:border-amber-500/30 hover:bg-accent/5 dark:hover:bg-amber-500/10"
+                    >
+                      <p className="text-sm font-medium text-navy dark:text-zinc-100">{tmpl.title}</p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
+                        {tmpl.category} — {tmpl.variables.length} variables — v{tmpl.version}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
+              <h3 className="mb-4 text-sm font-semibold text-navy dark:text-zinc-100">
+                Fill in Variables for: {selectedTemplate.title}
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {selectedTemplate.variableSchema.map((field) => (
+                  <div key={field.key}>
+                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                      {field.label}
+                    </label>
+                    <input
+                      type={field.type === "date" ? "date" : "text"}
+                      value={variableValues[field.key] || ""}
+                      onChange={(e) =>
+                        setVariableValues((prev) => ({
+                          ...prev,
+                          [field.key]: e.target.value,
+                        }))
+                      }
+                      placeholder={`Enter ${field.label.toLowerCase()}`}
+                      className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={handleGenerate}
+                disabled={isGenerating}
+                className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 disabled:opacity-50"
+              >
+                {isGenerating ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowRight className="h-4 w-4" />
+                )}
+                Generate Document
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Path B: Guided Chat */}
+      {selectedPath === "B" && (
+        <div className="space-y-4">
+          <button
+            onClick={() => {
+              setSelectedPath(null);
+              setChatMessages([]);
+              setChatInput("");
+              setReadyToGenerate(false);
+            }}
+            className="text-sm text-accent dark:text-amber-400 hover:underline"
+          >
+            &larr; Back to path selection
+          </button>
+
+          <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
+            <div className="border-b border-stone-100 dark:border-zinc-800 px-4 py-3">
+              <h3 className="text-sm font-semibold text-navy dark:text-zinc-100">
+                Tell us what you need
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                Chat with the AI to describe your document. It will ask follow-up questions to get all the details right.
+              </p>
+            </div>
+
+            {/* Chat messages */}
+            <div className="max-h-[400px] overflow-y-auto p-4 space-y-3">
+              {chatMessages.map((msg, i) => (
+                <div
+                  key={i}
+                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                >
+                  <div
+                    className={`max-w-[80%] rounded-lg px-4 py-2.5 text-sm ${
+                      msg.role === "user"
+                        ? "bg-accent text-white"
+                        : "bg-stone-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200"
+                    }`}
+                    style={{ whiteSpace: "pre-wrap" }}
+                  >
+                    {msg.content}
+                  </div>
+                </div>
+              ))}
+              {isChatting && (
+                <div className="flex justify-start">
+                  <div className="rounded-lg bg-stone-100 dark:bg-zinc-800 px-4 py-2.5">
+                    <Loader2 className="h-4 w-4 animate-spin text-slate-500 dark:text-zinc-400" />
+                  </div>
+                </div>
+              )}
+              <div ref={chatEndRef} />
+            </div>
+
+            {/* Chat input */}
+            {!readyToGenerate && (
+              <div className="border-t border-stone-100 dark:border-zinc-800 p-3">
+                <div className="flex gap-2">
+                  <textarea
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        sendChatMessage();
+                      }
+                    }}
+                    placeholder="Describe the document you need..."
+                    rows={2}
+                    className="flex-1 resize-none rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 placeholder-slate-400 dark:placeholder:text-zinc-600 focus:border-accent focus:outline-none"
+                  />
+                  <button
+                    onClick={sendChatMessage}
+                    disabled={isChatting || !chatInput.trim()}
+                    className="self-end rounded-lg bg-accent p-2.5 text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Generate button — appears when AI has enough info */}
+          {readyToGenerate && (
+            <button
+              onClick={handleGenerate}
+              disabled={isGenerating}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+            >
+              {isGenerating ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <Wand2 className="h-5 w-5" />
+              )}
+              Generate Document
+            </button>
+          )}
+
+          {/* Manual generate option after a few messages */}
+          {!readyToGenerate && chatMessages.filter(m => m.role === "user").length >= 2 && (
+            <button
+              onClick={handleGenerate}
+              disabled={isGenerating}
+              className="flex items-center gap-2 text-sm text-accent dark:text-amber-400 hover:underline"
+            >
+              <Wand2 className="h-4 w-4" />
+              I&apos;ve given enough detail — generate now
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function GeneratePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-accent" />
+        </div>
+      }
+    >
+      <GenerateContent />
+    </Suspense>
+  );
+}

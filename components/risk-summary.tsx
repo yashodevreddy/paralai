@@ -1,0 +1,167 @@
+"use client";
+
+import { ShieldAlert, ShieldCheck, Shield, Loader2 } from "lucide-react";
+import { RiskFlag } from "@/lib/types";
+
+interface RiskSummaryProps {
+  riskLevel: "HIGH" | "MEDIUM" | "LOW" | "";
+  riskFlags: RiskFlag[];
+  isLoading?: boolean;
+  onAnalyse?: () => void;
+}
+
+const riskConfig = {
+  HIGH: {
+    bg: "bg-red-50 dark:bg-red-500/10",
+    border: "border-red-200 dark:border-red-500/30",
+    text: "text-red-700 dark:text-red-300",
+    badge: "bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-300",
+    leftBorder: "border-l-red-500",
+    icon: ShieldAlert,
+    label: "High Risk",
+  },
+  MEDIUM: {
+    bg: "bg-amber-50 dark:bg-amber-500/10",
+    border: "border-amber-200 dark:border-amber-500/30",
+    text: "text-amber-700 dark:text-amber-300",
+    badge: "bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300",
+    leftBorder: "border-l-amber-500",
+    icon: Shield,
+    label: "Medium Risk",
+  },
+  LOW: {
+    bg: "bg-green-50 dark:bg-green-500/10",
+    border: "border-green-200 dark:border-green-500/30",
+    text: "text-green-700 dark:text-green-300",
+    badge: "bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-300",
+    leftBorder: "border-l-green-500",
+    icon: ShieldCheck,
+    label: "Low Risk",
+  },
+};
+
+const severityBorderColors = {
+  HIGH: "border-l-red-500",
+  MEDIUM: "border-l-amber-500",
+  LOW: "border-l-green-500",
+};
+
+function SeverityBadge({ severity }: { severity: "HIGH" | "MEDIUM" | "LOW" }) {
+  const config = riskConfig[severity];
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${config.badge}`}>
+      {severity}
+    </span>
+  );
+}
+
+function RiskPills({ flags }: { flags: RiskFlag[] }) {
+  const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+  flags.forEach((f) => { if (f.severity in counts) counts[f.severity as keyof typeof counts]++; });
+  return (
+    <div className="flex items-center gap-2">
+      {counts.HIGH > 0 && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 dark:bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+          {counts.HIGH} High
+        </span>
+      )}
+      {counts.MEDIUM > 0 && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          {counts.MEDIUM} Medium
+        </span>
+      )}
+      {counts.LOW > 0 && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 dark:bg-green-500/15 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+          {counts.LOW} Low
+        </span>
+      )}
+    </div>
+  );
+}
+
+export default function RiskSummary({
+  riskLevel,
+  riskFlags,
+  isLoading,
+  onAnalyse,
+}: RiskSummaryProps) {
+  if (!riskLevel && !isLoading) {
+    return (
+      <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-card">
+        <h3 className="mb-3 text-lg font-semibold text-navy dark:text-zinc-100">Risk Analysis</h3>
+        <p className="mb-4 text-sm text-slate-500 dark:text-zinc-400">
+          Run AI risk analysis to identify potential issues in this document.
+        </p>
+        {onAnalyse && (
+          <button
+            onClick={onAnalyse}
+            className="btn-press rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-amber-600"
+          >
+            Analyse Document
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-card">
+        <div className="flex items-center gap-3">
+          <Loader2 className="h-5 w-5 animate-spin text-accent dark:text-amber-400" />
+          <p className="text-sm text-slate-600 dark:text-zinc-300">Analysing document for risks...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const config = riskConfig[riskLevel as "HIGH" | "MEDIUM" | "LOW"];
+  const Icon = config.icon;
+
+  return (
+    <div className="animate-in rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-card">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="text-lg font-semibold text-navy dark:text-zinc-100">Risk Analysis</h3>
+        <RiskPills flags={riskFlags} />
+      </div>
+
+      <div className={`mb-5 flex items-center gap-4 rounded-xl border p-4 ${config.bg} ${config.border}`}>
+        <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${config.bg}`}>
+          <Icon className={`h-7 w-7 ${config.text}`} />
+        </div>
+        <div>
+          <p className={`text-base font-semibold ${config.text}`}>{config.label}</p>
+          <p className="text-xs text-slate-600 dark:text-zinc-300">
+            {riskFlags.length} issue{riskFlags.length !== 1 ? "s" : ""} identified
+          </p>
+        </div>
+      </div>
+
+      {riskFlags.length > 0 && (
+        <div className="space-y-3">
+          {riskFlags.map((flag, index) => (
+            <div
+              key={index}
+              className={`rounded-xl border border-stone-100 dark:border-zinc-800 border-l-4 ${severityBorderColors[flag.severity] || "border-l-stone-300"} bg-stone-50/50 dark:bg-zinc-800/50 p-4`}
+            >
+              <div className="mb-2 flex items-center gap-2">
+                <SeverityBadge severity={flag.severity} />
+                <span className="text-sm font-medium text-navy dark:text-zinc-100">{flag.clause}</span>
+              </div>
+              <p className="mb-2 text-sm text-slate-700 dark:text-zinc-200">{flag.issue}</p>
+              <div className="rounded-lg border-l-2 border-accent/40 dark:border-amber-500/40 bg-accent-light/30 dark:bg-amber-500/10 px-3 py-2">
+                <p className="text-sm text-slate-700 dark:text-zinc-200">
+                  <span className="font-medium text-accent dark:text-amber-400">Recommendation:</span>{" "}
+                  {flag.recommendation}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
