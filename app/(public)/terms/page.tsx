@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Scale, ArrowLeft } from "lucide-react";
 
 export const metadata = {
-  title: "Terms of Service — ParaLAI",
+  title: "Terms of Service",
   description: "Terms of service for ParaLAI legal AI platform.",
 };
 

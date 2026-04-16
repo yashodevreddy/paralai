@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Scale, ArrowLeft } from "lucide-react";
 
 export const metadata = {
-  title: "Privacy Policy — ParaLAI",
+  title: "Privacy Policy",
   description: "How ParaLAI handles personal data under the Digital Personal Data Protection Act 2023.",
 };
 

@@ -6,7 +6,11 @@ import { ThemeProvider } from "@/components/theme-provider";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "ParaLAI — AI-Powered Legal Drafting for Indian Lawyers",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://paralai.in"),
+  title: {
+    default: "ParaLAI — AI-Powered Legal Drafting for Indian Lawyers",
+    template: "%s · ParaLAI",
+  },
   description: "Draft legal documents in minutes. AI-powered review, generation, and editing grounded in Indian law. Built for solo practitioners and small firms.",
   keywords: ["legal AI", "Indian law", "contract review", "legal drafting", "document generation", "NDA", "BNS", "BNSS"],
   authors: [{ name: "ParaLAI" }],
