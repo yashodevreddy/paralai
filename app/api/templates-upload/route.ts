@@ -3,9 +3,10 @@ import path from "path";
 import { extractText } from "@/lib/extract-text";
 import { saveTemplate, getTemplates, generateId } from "@/lib/storage";
 import { Template } from "@/lib/types";
-import { validateFile } from "@/lib/validation";
+import { validateFile, templateUploadFieldsSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,10 +18,15 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
-    const title = formData.get("title") as string;
-    const category = formData.get("category") as string || "Other";
-    const jurisdiction = formData.get("jurisdiction") as string || "India";
-    const scope = (formData.get("scope") as string || "firm") as "firm" | "personal";
+
+    const fieldValidation = validateBody(templateUploadFieldsSchema, {
+      title: formData.get("title") ?? undefined,
+      category: formData.get("category") ?? undefined,
+      jurisdiction: formData.get("jurisdiction") ?? undefined,
+      scope: formData.get("scope") ?? undefined,
+    });
+    if (!fieldValidation.success) return fieldValidation.response;
+    const { title, category, jurisdiction, scope } = fieldValidation.data;
 
     const fileCheck = validateFile(file);
     if (!fileCheck.success) return fileCheck.response;
@@ -33,7 +39,11 @@ export async function POST(request: NextRequest) {
     const text = await extractText(buffer, ext);
 
     const variableMatches = text.match(/\{\{([^}]+)\}\}/g) || [];
-    const variables = Array.from(new Set(variableMatches.map((v: string) => v.replace(/\{\{|\}\}/g, "").trim())));
+    // Cap at 200 unique placeholders so a pathological template with 10k+ {{vars}}
+    // can't DoS schema generation or blow up the JSON column in Postgres.
+    const variables = Array.from(
+      new Set(variableMatches.map((v: string) => v.replace(/\{\{|\}\}/g, "").trim()))
+    ).slice(0, 200);
     const variableSchema = variables.map((v) => ({
       key: v,
       label: v.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase()),
@@ -63,7 +73,7 @@ export async function POST(request: NextRequest) {
     await saveTemplate(template, auth.userId);
     return NextResponse.json({ template });
   } catch (error) {
-    console.error("Template upload error:", error);
+    logger.error({ err: error }, "Template upload failed");
     return NextResponse.json(
       { error: "Upload failed" },
       { status: 500 }

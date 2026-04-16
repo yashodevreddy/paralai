@@ -5,6 +5,7 @@ import { generateChatSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
 import { BudgetExceededError } from "@/lib/usage";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof BudgetExceededError) {
       return NextResponse.json({ error: "Daily AI budget exceeded" }, { status: 429 });
     }
-    console.error("Generate chat error:", error);
+    logger.error({ err: error }, "Generate chat failed");
     return NextResponse.json(
       { error: "Chat failed" },
       { status: 500 }

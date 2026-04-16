@@ -99,6 +99,7 @@ export default function TemplateCard({
                     disabled={isDeleting}
                     className="ml-2 rounded p-1 text-transparent transition-colors group-hover:text-stone-300 group-hover:hover:text-red-500 dark:group-hover:text-zinc-600 dark:group-hover:hover:text-red-400"
                     title="Delete template"
+                    aria-label="Delete template"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

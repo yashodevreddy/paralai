@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDocuments } from "@/lib/storage";
 import { requireAuth } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
     const documents = await getDocuments(auth.userId);
     return NextResponse.json({ documents });
   } catch (error) {
-    console.error("Error loading documents:", error);
+    logger.error({ err: error }, "Load documents failed");
     return NextResponse.json({ documents: [] });
   }
 }

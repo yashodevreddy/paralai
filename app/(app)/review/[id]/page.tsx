@@ -1,16 +1,52 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2, Wand2, ArrowLeft, SearchCheck, Pencil, Save } from "lucide-react";
-import { DEFAULT_CATEGORIES } from "@/lib/types";
+import {
+  Loader2,
+  Wand2,
+  ArrowLeft,
+  Pencil,
+  Save,
+  MoreHorizontal,
+  ShieldAlert,
+  Shield,
+  ShieldCheck,
+  FileText,
+  SearchCheck,
+  MessageSquare,
+} from "lucide-react";
 import ExtractionPanel from "@/components/extraction-panel";
 import RiskSummary from "@/components/risk-summary";
 import ChatPanel from "@/components/chat-panel";
 import InlineEditor from "@/components/inline-editor";
 import RenameModal from "@/components/rename-modal";
+import SaveTemplateModal from "@/components/save-template-modal";
 import { Document } from "@/lib/types";
 import { cleanDisplayName } from "@/lib/clean-name";
+
+type Tab = "document" | "review" | "chat";
+
+const riskChipConfig = {
+  HIGH: {
+    bg: "bg-red-100 dark:bg-red-500/15",
+    text: "text-red-700 dark:text-red-300",
+    icon: ShieldAlert,
+    label: "High risk",
+  },
+  MEDIUM: {
+    bg: "bg-amber-100 dark:bg-amber-500/15",
+    text: "text-amber-700 dark:text-amber-300",
+    icon: Shield,
+    label: "Medium risk",
+  },
+  LOW: {
+    bg: "bg-green-100 dark:bg-green-500/15",
+    text: "text-green-700 dark:text-green-300",
+    icon: ShieldCheck,
+    label: "Low risk",
+  },
+};
 
 export default function ReviewDetailPage() {
   const params = useParams();
@@ -21,10 +57,10 @@ export default function ReviewDetailPage() {
   const [loading, setLoading] = useState(true);
   const [analysing, setAnalysing] = useState(false);
   const [showRenameModal, setShowRenameModal] = useState(false);
-  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
-  const [saveTitle, setSaveTitle] = useState("");
-  const [saveCategory, setSaveCategory] = useState("Other");
-  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [showSaveTemplateModal, setShowSaveTemplateModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>("document");
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   const loadDocument = useCallback(async () => {
     try {
@@ -45,9 +81,23 @@ export default function ReviewDetailPage() {
     loadDocument();
   }, [loadDocument]);
 
+  // Close More menu on outside click
+  useEffect(() => {
+    if (!showMoreMenu) return;
+    const onClick = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, [showMoreMenu]);
+
   const runAnalysis = async () => {
     if (!doc) return;
     setAnalysing(true);
+    // Jump to Review tab so the user sees results appear
+    setActiveTab("review");
     try {
       const res = await fetch("/api/analyse", {
         method: "POST",
@@ -78,7 +128,7 @@ export default function ReviewDetailPage() {
         body: JSON.stringify({ documentId: doc.id, newName }),
       });
       if (res.ok) {
-        setDoc((prev) => prev ? { ...prev, fileName: newName } : prev);
+        setDoc((prev) => (prev ? { ...prev, fileName: newName } : prev));
         setShowRenameModal(false);
       }
     } catch {
@@ -90,24 +140,21 @@ export default function ReviewDetailPage() {
     setDoc((prev) => (prev ? { ...prev, currentText: newText } : prev));
   };
 
-  const handleSaveAsTemplate = async () => {
-    if (!doc || !saveTitle.trim()) return;
-    setIsSavingTemplate(true);
+  const handleSaveAsTemplate = async (title: string, category: string) => {
+    if (!doc) return;
     try {
       const blob = new Blob([doc.currentText], { type: "text/plain" });
-      const file = new File([blob], `${saveTitle}.docx`, {
+      const file = new File([blob], `${title}.docx`, {
         type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       });
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("title", saveTitle);
-      formData.append("category", saveCategory);
+      formData.append("title", title);
+      formData.append("category", category);
       formData.append("jurisdiction", "India");
       const res = await fetch("/api/templates-upload", { method: "POST", body: formData });
       if (res.ok) {
-        setShowSaveTemplate(false);
-        setSaveTitle("");
-        setSaveCategory("Other");
+        setShowSaveTemplateModal(false);
         alert("Template saved successfully!");
       } else {
         const data = await res.json();
@@ -115,8 +162,6 @@ export default function ReviewDetailPage() {
       }
     } catch {
       alert("Failed to save template");
-    } finally {
-      setIsSavingTemplate(false);
     }
   };
 
@@ -145,150 +190,225 @@ export default function ReviewDetailPage() {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
         <p className="text-lg font-semibold text-navy dark:text-zinc-100">Document not found</p>
-        <p className="mt-1 text-sm text-slate-400 dark:text-zinc-500">This document may have been deleted or the link is invalid.</p>
+        <p className="mt-1 text-sm text-slate-400 dark:text-zinc-500">
+          This document may have been deleted or the link is invalid.
+        </p>
         <button
           onClick={() => router.push("/review")}
           className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/90"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Review
+          Back to Documents
         </button>
       </div>
     );
   }
 
+  const riskKey = (doc.riskLevel || "") as "HIGH" | "MEDIUM" | "LOW" | "";
+  const riskChip = riskKey && riskChipConfig[riskKey] ? riskChipConfig[riskKey] : null;
+  const RiskIcon = riskChip?.icon;
+
+  const tabs: { id: Tab; label: string; icon: typeof FileText; badge?: number }[] = [
+    { id: "document", label: "Document", icon: FileText },
+    { id: "review", label: "Review", icon: SearchCheck, badge: doc.riskFlags?.length || 0 },
+    { id: "chat", label: "Chat", icon: MessageSquare },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => router.push("/review")}
-          className="rounded-lg p-2 text-slate-400 dark:text-zinc-500 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div className="flex-1">
-          <div className="group/title flex items-center gap-2">
-            <h1 className="text-xl font-bold text-navy dark:text-zinc-100">{cleanDisplayName(doc.fileName)}</h1>
+    <div className="flex flex-col">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-20 -mx-6 -mt-6 lg:-mx-10 bg-stone-50/95 dark:bg-zinc-950/95 backdrop-blur border-b border-stone-200 dark:border-zinc-800">
+        <div className="mx-auto max-w-6xl px-6 lg:px-10 pt-4 pb-2">
+          <div className="flex items-center gap-3">
             <button
-              onClick={() => setShowRenameModal(true)}
-              className="rounded p-1 text-transparent transition-colors group-hover/title:text-slate-400 dark:group-hover/title:text-zinc-500 group-hover/title:hover:text-navy dark:group-hover/title:hover:text-zinc-100"
+              onClick={() => router.push("/review")}
+              className="rounded-lg p-2 text-slate-400 dark:text-zinc-500 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
+              aria-label="Back to Documents"
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-5 w-5" />
             </button>
+            <div className="min-w-0 flex-1">
+              <div className="group/title flex items-center gap-2">
+                <h1 className="truncate text-lg font-bold text-navy dark:text-zinc-100 sm:text-xl">
+                  {cleanDisplayName(doc.fileName)}
+                </h1>
+                <button
+                  onClick={() => setShowRenameModal(true)}
+                  className="rounded p-1 text-slate-300 dark:text-zinc-600 transition-colors group-hover/title:text-slate-400 dark:group-hover/title:text-zinc-500 hover:!text-navy dark:hover:!text-zinc-100"
+                  aria-label="Rename document"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+                {cleanDisplayName(doc.documentType)}
+              </p>
+            </div>
+
+            {/* Right-side actions */}
+            <div className="flex items-center gap-2">
+              {analysing ? (
+                <span className="inline-flex items-center gap-2 rounded-full bg-stone-100 dark:bg-zinc-800 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Analysing
+                </span>
+              ) : riskChip && RiskIcon ? (
+                <button
+                  onClick={() => setActiveTab("review")}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors hover:brightness-95 ${riskChip.bg} ${riskChip.text}`}
+                >
+                  <RiskIcon className="h-3.5 w-3.5" />
+                  {riskChip.label}
+                </button>
+              ) : (
+                <button
+                  onClick={runAnalysis}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800"
+                >
+                  <SearchCheck className="h-3.5 w-3.5" />
+                  Analyse risks
+                </button>
+              )}
+
+              {/* More menu */}
+              <div ref={moreMenuRef} className="relative">
+                <button
+                  onClick={() => setShowMoreMenu((v) => !v)}
+                  className="rounded-lg p-2 text-slate-500 dark:text-zinc-400 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
+                  aria-label="More actions"
+                >
+                  <MoreHorizontal className="h-5 w-5" />
+                </button>
+                {showMoreMenu && (
+                  <div className="absolute right-0 top-full mt-1 w-56 overflow-hidden rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg">
+                    {!riskChip && !analysing && (
+                      <button
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          runAnalysis();
+                        }}
+                        className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-slate-700 dark:text-zinc-200 hover:bg-stone-50 dark:hover:bg-zinc-800 sm:hidden"
+                      >
+                        <SearchCheck className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
+                        Analyse risks
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setShowSaveTemplateModal(true);
+                      }}
+                      className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-slate-700 dark:text-zinc-200 hover:bg-stone-50 dark:hover:bg-zinc-800"
+                    >
+                      <Save className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
+                      Save as template
+                    </button>
+                    {doc.filePath && (
+                      <button
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          handleGenerateOurVersion();
+                        }}
+                        className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-slate-700 dark:text-zinc-200 hover:bg-stone-50 dark:hover:bg-zinc-800"
+                      >
+                        <Wand2 className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
+                        Generate our version
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-          <p className="text-sm text-slate-500 dark:text-zinc-400">{cleanDisplayName(doc.documentType)}</p>
+
+          {/* Tabs */}
+          <div className="mt-3 flex gap-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative flex items-center gap-2 rounded-t-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "text-accent dark:text-amber-400"
+                      : "text-slate-500 dark:text-zinc-400 hover:text-navy dark:hover:text-zinc-100"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {tab.label}
+                  {tab.id === "review" && tab.badge !== undefined && tab.badge > 0 && (
+                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent/15 dark:bg-amber-500/20 px-1 text-[10px] font-semibold text-accent dark:text-amber-400">
+                      {tab.badge}
+                    </span>
+                  )}
+                  {isActive && (
+                    <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent dark:bg-amber-400" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <ExtractionPanel
-        documentType={doc.documentType}
-        parties={doc.parties}
-        jurisdiction={doc.jurisdiction}
-        governingLaw={doc.governingLaw}
-        effectiveDate={doc.effectiveDate}
-        summary={doc.summary}
-      />
+      {/* Tab content */}
+      <div className="pt-6">
+        {activeTab === "document" && (
+          <InlineEditor
+            documentId={doc.id}
+            documentName={doc.fileName}
+            originalText={doc.originalText}
+            currentText={doc.currentText}
+            onTextUpdate={handleTextUpdate}
+          />
+        )}
 
-      <RiskSummary
-        riskLevel={doc.riskLevel}
-        riskFlags={doc.riskFlags}
-        isLoading={analysing}
-        onAnalyse={runAnalysis}
-      />
+        {activeTab === "review" && (
+          <div className="space-y-6">
+            <ExtractionPanel
+              documentType={doc.documentType}
+              parties={doc.parties}
+              jurisdiction={doc.jurisdiction}
+              governingLaw={doc.governingLaw}
+              effectiveDate={doc.effectiveDate}
+              summary={doc.summary}
+            />
+            <RiskSummary
+              riskLevel={doc.riskLevel}
+              riskFlags={doc.riskFlags}
+              isLoading={analysing}
+              onAnalyse={runAnalysis}
+            />
+          </div>
+        )}
 
-      {/* Inline Editor — always visible */}
-      <InlineEditor
-        documentId={doc.id}
-        documentName={doc.fileName}
-        originalText={doc.originalText}
-        currentText={doc.currentText}
-        onTextUpdate={handleTextUpdate}
-      />
-
-      {/* Action Buttons */}
-      <div className="flex flex-wrap gap-3">
-        <button
-          onClick={handleGenerateOurVersion}
-          className="flex items-center gap-2 rounded-lg border border-accent px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent/5"
-        >
-          <Wand2 className="h-4 w-4" />
-          Generate Our Version
-        </button>
-        <button
-          onClick={() => setShowSaveTemplate(!showSaveTemplate)}
-          className="flex items-center gap-2 rounded-lg border border-stone-300 dark:border-zinc-700 px-5 py-2.5 text-sm font-medium text-slate-600 dark:text-zinc-300 transition-colors hover:bg-stone-50 dark:hover:bg-zinc-800/60"
-        >
-          <Save className="h-4 w-4" />
-          Save as Template
-        </button>
+        {activeTab === "chat" && (
+          <div className="h-[70vh] min-h-[500px]">
+            <ChatPanel
+              documentId={doc.id}
+              documentName={doc.fileName}
+              documentType={doc.documentType}
+              fillParent
+            />
+          </div>
+        )}
       </div>
-
-      {/* Save as Template Form */}
-      {showSaveTemplate && (
-        <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold text-navy dark:text-zinc-100">Save as Template</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">Template Name</label>
-              <input
-                type="text"
-                value={saveTitle}
-                onChange={(e) => setSaveTitle(e.target.value)}
-                placeholder="e.g., Standard NDA"
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">Category</label>
-              <select
-                value={saveCategory}
-                onChange={(e) => setSaveCategory(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none"
-              >
-                {DEFAULT_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="mt-3 flex gap-2">
-            <button
-              onClick={handleSaveAsTemplate}
-              disabled={isSavingTemplate || !saveTitle.trim()}
-              className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent/90 disabled:opacity-50"
-            >
-              {isSavingTemplate ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save
-            </button>
-            <button
-              onClick={() => setShowSaveTemplate(false)}
-              className="rounded-lg bg-stone-200 dark:bg-zinc-700 px-4 py-2 text-sm text-slate-600 dark:text-zinc-300 hover:bg-stone-300 dark:hover:bg-zinc-700"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Chat Panel */}
-      <ChatPanel documentId={doc.id} documentName={doc.fileName} documentType={doc.documentType} />
-
-      {/* Bridge 2: Analyse generated/edited document */}
-      {doc.originalText !== doc.currentText && (
-        <button
-          onClick={runAnalysis}
-          className="flex items-center gap-2 rounded-lg border border-stone-300 dark:border-zinc-700 px-4 py-2 text-sm text-slate-600 dark:text-zinc-300 hover:bg-stone-50 dark:hover:bg-zinc-800/60"
-        >
-          <SearchCheck className="h-4 w-4" />
-          Analyse This Document
-        </button>
-      )}
 
       <RenameModal
         isOpen={showRenameModal}
         currentName={doc.fileName}
         onSave={handleRename}
         onClose={() => setShowRenameModal(false)}
+      />
+
+      <SaveTemplateModal
+        isOpen={showSaveTemplateModal}
+        defaultTitle={cleanDisplayName(doc.fileName)}
+        defaultCategory={doc.documentType || "Other"}
+        onSave={handleSaveAsTemplate}
+        onClose={() => setShowSaveTemplateModal(false)}
       />
     </div>
   );

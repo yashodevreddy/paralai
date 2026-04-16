@@ -4,6 +4,7 @@ import { cleanDisplayName } from "@/lib/clean-name";
 import { renameSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, fileName: doc.fileName });
   } catch (error) {
-    console.error("Rename error:", error);
+    logger.error({ err: error }, "Rename failed");
     return NextResponse.json(
       { error: "Rename failed" },
       { status: 500 }

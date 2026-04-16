@@ -3,6 +3,7 @@ import { getTemplate, deleteTemplate } from "@/lib/storage";
 import { templateDeleteSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
     await deleteTemplate(templateId, auth.userId);
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Template delete error:", error);
+    logger.error({ err: error }, "Template delete failed");
     return NextResponse.json(
       { error: "Delete failed" },
       { status: 500 }

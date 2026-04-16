@@ -12,6 +12,7 @@ import {
 import { exportSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const PDFDocument = require("pdfkit") as typeof import("pdfkit");
 
@@ -256,7 +257,7 @@ export async function POST(request: NextRequest) {
       });
     }
   } catch (error) {
-    console.error("Export error:", error);
+    logger.error({ err: error }, "Export failed");
     return NextResponse.json(
       { error: "Export failed" },
       { status: 500 }

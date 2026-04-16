@@ -4,22 +4,15 @@ import { useState, useRef, useEffect } from "react";
 import { Send, MessageSquare } from "lucide-react";
 import { Message } from "@/lib/types";
 import { cleanDisplayName } from "@/lib/clean-name";
-
-/** Strip markdown so chat text reads as clean plain text */
-function stripMarkdown(text: string): string {
-  return text
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/^#{1,6}\s*/gm, "")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
-}
+import { stripMarkdown } from "@/lib/markdown";
 
 interface ChatPanelProps {
   documentId: string;
   documentName?: string;
   documentType?: string;
   initialMessages?: Message[];
+  /** When true, the panel stretches to fill its parent container instead of using a fixed max-height. Use this in tabbed layouts. */
+  fillParent?: boolean;
 }
 
 const suggestedQuestions = [
@@ -29,7 +22,7 @@ const suggestedQuestions = [
   "Explain the termination provisions",
 ];
 
-export default function ChatPanel({ documentId, documentName, documentType, initialMessages = [] }: ChatPanelProps) {
+export default function ChatPanel({ documentId, documentName, documentType, initialMessages = [], fillParent = false }: ChatPanelProps) {
   const cleanName = documentName ? cleanDisplayName(documentName) : undefined;
   const cleanType = documentType ? cleanDisplayName(documentType) : undefined;
   const [messages, setMessages] = useState<Message[]>(initialMessages);
@@ -96,7 +89,11 @@ export default function ChatPanel({ documentId, documentName, documentType, init
   };
 
   return (
-    <div className="flex flex-col rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-card">
+    <div
+      className={`flex flex-col rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-card ${
+        fillParent ? "h-full" : ""
+      }`}
+    >
       <div className="flex items-center gap-2 border-b border-stone-200 dark:border-zinc-800 px-4 py-3">
         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-accent-light dark:bg-amber-500/15">
           <MessageSquare className="h-3.5 w-3.5 text-accent dark:text-amber-400" />
@@ -110,7 +107,10 @@ export default function ChatPanel({ documentId, documentName, documentType, init
         </h3>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4" style={{ maxHeight: "400px" }}>
+      <div
+        className="flex-1 overflow-y-auto p-4"
+        style={fillParent ? undefined : { maxHeight: "400px" }}
+      >
         {messages.length === 0 && (
           <div className="space-y-3 py-4">
             <p className="text-center text-sm text-slate-400 dark:text-zinc-500">
@@ -170,6 +170,7 @@ export default function ChatPanel({ documentId, documentName, documentType, init
           <button
             onClick={() => sendMessage()}
             disabled={isLoading || !input.trim()}
+            aria-label="Send message"
             className="btn-press rounded-lg bg-accent px-3 py-2 text-white transition-all hover:bg-amber-600 disabled:opacity-50"
           >
             <Send className="h-4 w-4" />

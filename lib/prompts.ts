@@ -62,7 +62,7 @@ Drafting standards:
 6. Include witness blocks (2 witnesses) and execution blocks appropriate for the party types (individual vs company — companies need authorised signatory designation and company seal).
 7. Reference relevant Indian statutes where applicable: Indian Contract Act 1872, Companies Act 2013, Information Technology Act 2000, Arbitration and Conciliation Act 1996, Registration Act 1908, Transfer of Property Act 1882, Indian Stamp Act 1899, etc.
 8. For employment agreements: include PF/ESI references, gratuity provisions, shop and establishment act compliance where relevant.
-9. Include this footer: "AI-generated draft — requires lawyer review before use"`;
+9. Return ONLY the document text. Do NOT include any commentary, recommendations, notes, or disclaimers outside the document itself.`;
 
 export const GENERATION_CHAT_PROMPT = `You are a senior legal associate at an Indian law firm, taking instructions from a partner or client for document drafting. You are experienced with Indian commercial, corporate, and civil law.
 

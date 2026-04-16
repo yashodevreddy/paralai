@@ -7,6 +7,7 @@ import { generateSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
 import { assertWithinDocSize, BudgetExceededError, DocTooLargeError } from "@/lib/usage";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,44 +28,62 @@ export async function POST(request: NextRequest) {
     let prefilledContext: { documentType?: string; parties?: { party1?: string; party2?: string }; jurisdiction?: string; governingLaw?: string; effectiveDate?: string } | undefined;
 
     if (data.generationPath === "A") {
-      const template = await getTemplate(data.templateId, auth.userId);
-      if (!template) {
-        return NextResponse.json({ error: "Template not found" }, { status: 404 });
+      let originalText: string;
+      let category: string;
+      let title: string;
+
+      if ("templateId" in data && data.templateId) {
+        // User's saved template — fetch from Supabase
+        const template = await getTemplate(data.templateId, auth.userId);
+        if (!template) {
+          return NextResponse.json({ error: "Template not found" }, { status: 404 });
+        }
+        originalText = template.originalText;
+        category = template.category;
+        title = template.title;
+      } else if ("templateText" in data && data.templateText) {
+        // Built-in template — text sent directly
+        originalText = data.templateText;
+        category = data.templateCategory;
+        title = data.templateTitle;
+      } else {
+        return NextResponse.json({ error: "Either templateId or templateText is required" }, { status: 400 });
       }
 
-      let filledText = template.originalText;
+      let filledText = originalText;
       if (data.variables) {
         for (const [key, value] of Object.entries(data.variables)) {
-          const regex = new RegExp(`\\{\\{${key}\\}\\}`, "g");
-          filledText = filledText.replace(regex, String(value));
+          if (String(value).trim()) {
+            const regex = new RegExp(`\\{\\{${key}\\}\\}`, "g");
+            filledText = filledText.replace(regex, String(value));
+          }
         }
       }
+
+      // Replace any remaining unfilled {{placeholders}} with blank lines
+      filledText = filledText.replace(/\{\{[^}]+\}\}/g, "_____________");
 
       const consistencyPrompt = `You are a senior legal draftsman reviewing a filled-in template under Indian law.
 
 Review this document for:
-1. Any remaining unfilled placeholders (marked with {{}}) — fill them with reasonable defaults based on context, or flag if impossible to infer.
-2. Internal inconsistencies between clauses (e.g., conflicting dates, mismatched party names, contradictory terms).
-3. Legal correctness under Indian law — flag anything that would be void or unenforceable.
-4. Proper formatting and numbering consistency.
+1. Internal inconsistencies between clauses (e.g., conflicting dates, mismatched party names, contradictory terms).
+2. Legal correctness under Indian law — flag anything that would be void or unenforceable.
+3. Proper formatting and numbering consistency.
 
-Return the final corrected document. After the document, add:
+Blank fields marked with "_____________ " are intentionally left empty for the user to fill in later. Do NOT fill them in or remove them.
 
---- QUALITY CHECK ---
-List each issue found and correction made. If no issues, write "No issues found."
-
-Use the exact separator shown above.`;
+Return ONLY the final document text. Do NOT add any commentary, recommendations, quality checks, notes, or any text that is not part of the legal document itself.`;
 
       assertWithinDocSize(filledText);
 
       generatedText = await callClaude(
         consistencyPrompt,
-        [{ role: "user", content: `Filled document:\n\n${filledText}` }],
+        [{ role: "user", content: `Document:\n\n${filledText}` }],
         16000,
         { userId: auth.userId }
       );
 
-      docType = template.category;
+      docType = category;
       const typeAbbrevs: [string, string][] = [
         ["non-disclosure", "NDA"], ["nda", "NDA"],
         ["memorandum of understanding", "MoU"], ["mou", "MoU"],
@@ -73,10 +92,10 @@ Use the exact separator shown above.`;
         ["shareholder", "Shareholder Agreement"], ["lease", "Lease Agreement"],
         ["loan", "Loan Agreement"], ["partnership", "Partnership Agreement"],
       ];
-      const catLower = template.category.toLowerCase();
-      const shortType = typeAbbrevs.find(([key]) => catLower.includes(key))?.[1] || template.category;
+      const catLower = category.toLowerCase();
+      const shortType = typeAbbrevs.find(([key]) => catLower.includes(key))?.[1] || category;
       const varValues = data.variables ? Object.values(data.variables).filter(Boolean).slice(0, 2).map(v => String(v).split(/\s+/).slice(0, 2).join(" ")) : [];
-      docName = varValues.length > 0 ? `${shortType} - ${varValues.join(" & ")}` : `${shortType} - ${template.title}`;
+      docName = varValues.length > 0 ? `${shortType} - ${varValues.join(" & ")}` : `${shortType} - ${title}`;
     } else {
       prefilledContext = body.prefilledContext;
       let prompt = data.description;
@@ -154,7 +173,7 @@ Return ONLY the title. Nothing else.`,
     if (error instanceof DocTooLargeError) {
       return NextResponse.json({ error: "Document is too large to process" }, { status: 413 });
     }
-    console.error("Generate error:", error);
+    logger.error({ err: error }, "Generate failed");
     return NextResponse.json(
       { error: "Generation failed" },
       { status: 500 }

@@ -9,8 +9,8 @@ import { useAuth } from "@/components/auth-provider";
 
 const modules = [
   {
-    title: "Review Document",
-    description: "Upload and analyse legal documents with AI-powered risk assessment",
+    title: "Documents",
+    description: "Upload, review, and manage your legal documents with AI-powered risk assessment",
     icon: FileSearch,
     href: "/review",
     color: "bg-blue-50 text-blue-600",
@@ -83,10 +83,10 @@ export default function Dashboard() {
   const isNewUser = !loading && documents.length === 0 && templates.length === 0;
 
   return (
-    <div className="animate-in space-y-8">
+    <div className="animate-in space-y-6">
       {/* Welcome */}
       <div>
-        <h1 className="text-3xl font-bold text-navy dark:text-zinc-100">
+        <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">
           {getGreeting()}, {userProfile?.name || "Counsellor"}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">{today}</p>
@@ -105,7 +105,7 @@ export default function Dashboard() {
               <ol className="mt-3 space-y-2 text-sm text-slate-600 dark:text-zinc-300">
                 <li className="flex items-center gap-2">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">1</span>
-                  <span><strong>Upload a document</strong> to the Review module for AI risk analysis</span>
+                  <span><strong>Upload a document</strong> to the Documents module for AI risk analysis</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">2</span>

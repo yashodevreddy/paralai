@@ -7,6 +7,7 @@ import { chatSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
 import { assertWithinDocSize, BudgetExceededError, DocTooLargeError } from "@/lib/usage";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof DocTooLargeError) {
       return NextResponse.json({ error: "Document is too large to process" }, { status: 413 });
     }
-    console.error("Chat error:", error);
+    logger.error({ err: error }, "Chat failed");
     return NextResponse.json(
       { error: "Chat failed" },
       { status: 500 }

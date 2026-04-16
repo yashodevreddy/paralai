@@ -128,6 +128,7 @@ export default function DocumentCard({
                 disabled={isDeleting}
                 className="rounded p-1 text-transparent transition-colors group-hover:text-stone-300 group-hover:hover:text-red-500 dark:group-hover:text-zinc-600 dark:group-hover:hover:text-red-400"
                 title="Delete document"
+                aria-label="Delete document"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

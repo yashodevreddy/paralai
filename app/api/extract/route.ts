@@ -10,6 +10,7 @@ import { validateFile } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
 import { assertWithinDocSize, BudgetExceededError, DocTooLargeError } from "@/lib/usage";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
         summary?: string;
       };
     } catch {
-      console.error("Failed to parse AI extraction results");
+      logger.error({ userId: auth.userId }, "Failed to parse AI extraction results");
       return NextResponse.json({ error: "Failed to parse AI extraction results" }, { status: 500 });
     }
 
@@ -117,7 +118,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof DocTooLargeError) {
       return NextResponse.json({ error: "Document is too large to process" }, { status: 413 });
     }
-    console.error("Extract error:", error);
+    logger.error({ err: error }, "Extract failed");
     return NextResponse.json(
       { error: "Extraction failed" },
       { status: 500 }

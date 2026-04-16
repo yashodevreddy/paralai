@@ -1,13 +1,19 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, Upload, Loader2, Plus, Building2, User, Library } from "lucide-react";
+import { Search, Upload, Loader2, Plus, Building2, User, Library, BookOpen } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import TemplateCard from "@/components/template-card";
 import TemplateQuickUseModal from "@/components/template-quick-use-modal";
+import BuiltInTemplateCard from "@/components/built-in-template-card";
+import BuiltInQuickUseModal from "@/components/built-in-quick-use-modal";
 import { Template, DEFAULT_CATEGORIES } from "@/lib/types";
+import { BUILT_IN_TEMPLATES, BuiltInTemplate } from "@/lib/built-in-templates";
+
+type ActiveTab = "my" | "built-in";
 
 export default function TemplatesPage() {
+  const [activeTab, setActiveTab] = useState<ActiveTab>("my");
   const [templates, setTemplates] = useState<Template[]>([]);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -21,6 +27,8 @@ export default function TemplatesPage() {
   const [showCustomCategory, setShowCustomCategory] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [quickUseTemplate, setQuickUseTemplate] = useState<Template | null>(null);
+  const [builtInQuickUse, setBuiltInQuickUse] = useState<BuiltInTemplate | null>(null);
+  const [forkingSlug, setForkingSlug] = useState<string | null>(null);
 
   useEffect(() => {
     const loadTemplates = async () => {
@@ -84,6 +92,37 @@ export default function TemplatesPage() {
     }
   };
 
+  const handleCustomize = async (template: BuiltInTemplate) => {
+    setForkingSlug(template.slug);
+    try {
+      const res = await fetch("/api/templates-save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: template.title,
+          category: template.category,
+          jurisdiction: template.jurisdiction,
+          originalText: template.originalText,
+          variables: template.variables,
+          variableSchema: template.variableSchema,
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setTemplates((prev) => [data.template, ...prev]);
+        setActiveTab("my");
+      } else {
+        const data = await res.json();
+        alert(data.error || "Failed to customize template");
+      }
+    } catch {
+      alert("Failed to customize template");
+    } finally {
+      setForkingSlug(null);
+    }
+  };
+
   const filtered = templates.filter((t) => {
     const matchesSearch =
       !search || t.title.toLowerCase().includes(search.toLowerCase());
@@ -94,6 +133,14 @@ export default function TemplatesPage() {
     return matchesSearch && matchesCategory && matchesScope;
   });
 
+  const filteredBuiltIn = BUILT_IN_TEMPLATES.filter((t) => {
+    const matchesSearch =
+      !search || t.title.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory =
+      activeCategory === "All" || t.category === activeCategory;
+    return matchesSearch && matchesCategory;
+  });
+
   return (
     <div className="animate-in space-y-6">
       {/* Header */}
@@ -101,20 +148,66 @@ export default function TemplatesPage() {
         <div>
           <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">Template Library</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
-            {templates.length} template{templates.length !== 1 ? "s" : ""} available
+            {activeTab === "my"
+              ? `${templates.length} template${templates.length !== 1 ? "s" : ""} in your library`
+              : `${BUILT_IN_TEMPLATES.length} built-in template${BUILT_IN_TEMPLATES.length !== 1 ? "s" : ""} available`}
           </p>
         </div>
+        {activeTab === "my" && (
+          <button
+            onClick={() => setShowUpload(!showUpload)}
+            className="btn-press flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-amber-600"
+          >
+            <Upload className="h-4 w-4" />
+            Upload
+          </button>
+        )}
+      </div>
+
+      {/* Tab Toggle */}
+      <div className="flex rounded-xl border border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900/50 p-1">
         <button
-          onClick={() => setShowUpload(!showUpload)}
-          className="btn-press flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-amber-600"
+          onClick={() => setActiveTab("my")}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+            activeTab === "my"
+              ? "bg-white dark:bg-zinc-800 text-navy dark:text-zinc-100 shadow-sm"
+              : "text-slate-500 dark:text-zinc-400 hover:text-navy dark:hover:text-zinc-200"
+          }`}
         >
-          <Upload className="h-4 w-4" />
-          Upload
+          <Library className="h-4 w-4" />
+          My Templates
+          {templates.length > 0 && (
+            <span className={`rounded-full px-2 py-0.5 text-xs ${
+              activeTab === "my"
+                ? "bg-accent/10 text-accent dark:bg-amber-500/15 dark:text-amber-400"
+                : "bg-stone-200 dark:bg-zinc-700 text-slate-500 dark:text-zinc-400"
+            }`}>
+              {templates.length}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setActiveTab("built-in")}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+            activeTab === "built-in"
+              ? "bg-white dark:bg-zinc-800 text-navy dark:text-zinc-100 shadow-sm"
+              : "text-slate-500 dark:text-zinc-400 hover:text-navy dark:hover:text-zinc-200"
+          }`}
+        >
+          <BookOpen className="h-4 w-4" />
+          Built-in Library
+          <span className={`rounded-full px-2 py-0.5 text-xs ${
+            activeTab === "built-in"
+              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
+              : "bg-stone-200 dark:bg-zinc-700 text-slate-500 dark:text-zinc-400"
+          }`}>
+            {BUILT_IN_TEMPLATES.length}
+          </span>
         </button>
       </div>
 
-      {/* Upload Form */}
-      {showUpload && (
+      {/* Upload Form (My Templates tab only) */}
+      {activeTab === "my" && showUpload && (
         <div className="animate-in rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-card">
           <h3 className="mb-4 text-sm font-semibold text-navy dark:text-zinc-100">Upload New Template</h3>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -247,7 +340,9 @@ export default function TemplatesPage() {
             All
           </button>
           {allCategories.map((cat) => {
-            const count = templates.filter((t) => t.category === cat).length;
+            const count = activeTab === "my"
+              ? templates.filter((t) => t.category === cat).length
+              : BUILT_IN_TEMPLATES.filter((t) => t.category === cat).length;
             if (count === 0 && !DEFAULT_CATEGORIES.includes(cat)) return null;
             return (
               <button
@@ -284,62 +379,99 @@ export default function TemplatesPage() {
               className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 py-2 pl-10 pr-3 text-sm text-navy dark:text-zinc-100 placeholder-slate-400 dark:placeholder:text-zinc-600 focus:border-accent focus:outline-none"
             />
           </div>
-          <div className="flex rounded-lg border border-stone-300 dark:border-zinc-700 overflow-hidden text-xs">
-            {(["all", "firm", "personal"] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => setScopeFilter(s)}
-                className={`px-3 py-2 font-medium transition-colors ${
-                  scopeFilter === s
-                    ? "bg-navy text-white"
-                    : "text-slate-500 dark:text-zinc-400 hover:bg-stone-50 dark:hover:bg-zinc-800/60"
-                }`}
-              >
-                {s === "all" ? "All" : s === "firm" ? "Firm" : "Mine"}
-              </button>
-            ))}
-          </div>
+          {activeTab === "my" && (
+            <div className="flex rounded-lg border border-stone-300 dark:border-zinc-700 overflow-hidden text-xs">
+              {(["all", "firm", "personal"] as const).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setScopeFilter(s)}
+                  className={`px-3 py-2 font-medium transition-colors ${
+                    scopeFilter === s
+                      ? "bg-navy text-white"
+                      : "text-slate-500 dark:text-zinc-400 hover:bg-stone-50 dark:hover:bg-zinc-800/60"
+                  }`}
+                >
+                  {s === "all" ? "All" : s === "firm" ? "Firm" : "Mine"}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Template Grid */}
-      {filtered.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((tmpl) => (
-            <TemplateCard
-              key={tmpl.id}
-              id={tmpl.id}
-              title={tmpl.title}
-              category={tmpl.category}
-              variableCount={tmpl.variables.length}
-              version={tmpl.version}
-              scope={tmpl.scope}
-              onQuickUse={() => setQuickUseTemplate(tmpl)}
-              onDelete={(deletedId) => setTemplates((prev) => prev.filter((t) => t.id !== deletedId))}
+      {/* Template Grid — My Templates */}
+      {activeTab === "my" && (
+        <>
+          {filtered.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((tmpl) => (
+                <TemplateCard
+                  key={tmpl.id}
+                  id={tmpl.id}
+                  title={tmpl.title}
+                  category={tmpl.category}
+                  variableCount={tmpl.variables.length}
+                  version={tmpl.version}
+                  scope={tmpl.scope}
+                  onQuickUse={() => setQuickUseTemplate(tmpl)}
+                  onDelete={(deletedId) => setTemplates((prev) => prev.filter((t) => t.id !== deletedId))}
+                />
+              ))}
+            </div>
+          ) : templates.length === 0 ? (
+            <EmptyState
+              icon={Library}
+              title="Your template library is empty"
+              description="Upload your own templates or browse the Built-in Library to get started with pre-made Indian legal templates."
+              actionLabel="Browse Built-in Library"
+              onAction={() => setActiveTab("built-in")}
             />
-          ))}
-        </div>
-      ) : templates.length === 0 ? (
-        <EmptyState
-          icon={Library}
-          title="Your template library is empty"
-          description="Upload your standard legal documents as templates. Auto-detected variables let you generate new versions in seconds."
-          actionLabel="Upload Template"
-          onAction={() => setShowUpload(true)}
-        />
-      ) : (
-        <EmptyState
-          icon={Search}
-          title="No templates match your filters"
-          description="Try adjusting your search or category filter."
-        />
+          ) : (
+            <EmptyState
+              icon={Search}
+              title="No templates match your filters"
+              description="Try adjusting your search or category filter."
+            />
+          )}
+        </>
       )}
 
-      {/* Quick Use Modal */}
+      {/* Template Grid — Built-in Library */}
+      {activeTab === "built-in" && (
+        <>
+          {filteredBuiltIn.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredBuiltIn.map((tmpl) => (
+                <BuiltInTemplateCard
+                  key={tmpl.slug}
+                  template={tmpl}
+                  onQuickUse={() => setBuiltInQuickUse(tmpl)}
+                  onCustomize={() => handleCustomize(tmpl)}
+                  isForking={forkingSlug === tmpl.slug}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={Search}
+              title="No built-in templates match your filters"
+              description="Try adjusting your search or category filter."
+            />
+          )}
+        </>
+      )}
+
+      {/* Quick Use Modals */}
       {quickUseTemplate && (
         <TemplateQuickUseModal
           template={quickUseTemplate}
           onClose={() => setQuickUseTemplate(null)}
+        />
+      )}
+      {builtInQuickUse && (
+        <BuiltInQuickUseModal
+          template={builtInQuickUse}
+          onClose={() => setBuiltInQuickUse(null)}
         />
       )}
     </div>

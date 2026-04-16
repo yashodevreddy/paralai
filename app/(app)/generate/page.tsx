@@ -4,20 +4,11 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FileText, PenTool, Loader2, ArrowRight, Send, Wand2 } from "lucide-react";
 import { Template, ExtractedContext } from "@/lib/types";
+import { stripMarkdown } from "@/lib/markdown";
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
-}
-
-/** Strip markdown formatting so chat text reads as clean plain text */
-function stripMarkdown(text: string): string {
-  return text
-    .replace(/\*\*([^*]+)\*\*/g, "$1")   // **bold** → bold
-    .replace(/\*([^*]+)\*/g, "$1")        // *italic* → italic
-    .replace(/^#{1,6}\s*/gm, "")          // heading markers
-    .replace(/`([^`]+)`/g, "$1")          // inline code
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"); // [link](url) → link
 }
 
 function GenerateContent() {
@@ -191,7 +182,7 @@ function GenerateContent() {
       }
 
       const data = await res.json();
-      router.push(`/generate/${data.document.id}?path=${selectedPath}`);
+      router.push(`/review/${data.document.id}`);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Generation failed");
     } finally {

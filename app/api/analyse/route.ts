@@ -7,6 +7,7 @@ import { analyseSchema, validateBody } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/auth";
 import { assertWithinDocSize, BudgetExceededError, DocTooLargeError } from "@/lib/usage";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     try {
       analysis = parseJsonFromResponse(result) as Record<string, unknown>;
     } catch {
-      console.error("Failed to parse AI analysis results");
+      logger.error({ userId: auth.userId, documentId }, "Failed to parse AI analysis results");
       return NextResponse.json({ error: "Failed to parse AI analysis results" }, { status: 500 });
     }
 
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof DocTooLargeError) {
       return NextResponse.json({ error: "Document is too large to process" }, { status: 413 });
     }
-    console.error("Analyse error:", error);
+    logger.error({ err: error }, "Analyse failed");
     return NextResponse.json(
       { error: "Analysis failed" },
       { status: 500 }

@@ -272,6 +272,7 @@ export default function InlineEditor({
                             )
                           )
                         }
+                        aria-label="Accept change"
                         className={`btn-press rounded p-1.5 transition-colors ${
                           block.accepted === true
                             ? "bg-green-100 dark:bg-green-500/15 text-green-600 dark:text-green-400"
@@ -290,6 +291,7 @@ export default function InlineEditor({
                             )
                           )
                         }
+                        aria-label="Reject change"
                         className={`btn-press rounded p-1.5 transition-colors ${
                           block.accepted === false
                             ? "bg-red-100 dark:bg-red-500/15 text-red-600 dark:text-red-400"
