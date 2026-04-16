@@ -12,7 +12,7 @@ module.exports = withSentryConfig(nextConfig, {
   silent: true,
 
   // Upload source maps so Sentry can de-minify stack traces
-  org: "paralai",
+  org: "paralai-in",
   project: "javascript-nextjs",
 
   // Only upload source maps when SENTRY_AUTH_TOKEN is set (i.e. in CI/prod, not local dev)

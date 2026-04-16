@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "./supabase/server";
+import { logger } from "./logger";
 
 /**
  * Distributed rate limiter backed by the `rate_limit` Postgres table and the
@@ -60,7 +61,7 @@ export async function checkRateLimit(
 
   if (error) {
     // Fail-open: log and let the request through.
-    console.error("rate_limit_increment failed:", error.message);
+    logger.error({ err: error }, "rate_limit_increment failed");
     return { success: true };
   }
 

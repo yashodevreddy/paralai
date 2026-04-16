@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { assertWithinBudget, recordUsage } from "./usage";
+import { logger } from "./logger";
 
 const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -48,11 +49,19 @@ export async function callClaude(
   });
 
   if (userId) {
-    void recordUsage(
-      userId,
-      response.usage?.input_tokens || 0,
-      response.usage?.output_tokens || 0
-    );
+    // Await so Vercel's serverless runtime doesn't freeze the instance before
+    // the write lands. Swallow errors — failing to record usage must never
+    // fail the user-facing response; the budget check on the next call picks
+    // up eventual consistency and the log line surfaces the miss.
+    try {
+      await recordUsage(
+        userId,
+        response.usage?.input_tokens || 0,
+        response.usage?.output_tokens || 0
+      );
+    } catch (err) {
+      logger.error({ err, userId }, "recordUsage failed");
+    }
   }
 
   const textBlock = response.content.find((block) => block.type === "text");

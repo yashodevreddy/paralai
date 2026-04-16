@@ -1,8 +1,14 @@
 import * as Sentry from "@sentry/nextjs";
 
-Sentry.init({
-  dsn: "https://88e72d27b14b58e29b24cd957824e429@o4511197245997057.ingest.us.sentry.io/4511197249732609",
+// Env-gated so local dev errors don't pollute the production Issues list.
+// Set SENTRY_DSN in Vercel (and optionally in .env.local if you want to test
+// Sentry wiring locally). If the DSN is missing, Sentry.init becomes a no-op.
+const dsn = process.env.SENTRY_DSN;
 
-  sampleRate: 1.0,
-  tracesSampleRate: 0.2,
-});
+if (dsn) {
+  Sentry.init({
+    dsn,
+    sampleRate: 1.0,
+    tracesSampleRate: 0.2,
+  });
+}

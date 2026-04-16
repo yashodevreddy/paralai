@@ -1,6 +1,7 @@
 import { supabase } from "./supabase/server";
 import { v4 as uuidv4 } from "uuid";
 import { Document, Template, Conversation } from "./types";
+import { logger } from "./logger";
 
 // --- Helper: map DB row to app types ---
 
@@ -63,7 +64,7 @@ export async function getDocuments(userId: string): Promise<Document[]> {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Error loading documents:", error);
+    logger.error({ err: error, userId }, "Load documents failed");
     return [];
   }
   return (data || []).map(rowToDocument);
@@ -106,13 +107,13 @@ export async function saveDocument(doc: Document, userId: string): Promise<Docum
     .from("documents")
     .upsert(row, { onConflict: "id" });
 
-  if (error) console.error("Error saving document:", error);
+  if (error) logger.error({ err: error, userId, docId: doc.id }, "Save document failed");
   return doc;
 }
 
 export async function deleteDocument(id: string, userId: string): Promise<void> {
   const { error } = await supabase.from("documents").delete().eq("id", id).eq("user_id", userId);
-  if (error) console.error("Error deleting document:", error);
+  if (error) logger.error({ err: error, userId, docId: id }, "Delete document failed");
 }
 
 // --- Templates ---
@@ -125,7 +126,7 @@ export async function getTemplates(userId: string): Promise<Template[]> {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Error loading templates:", error);
+    logger.error({ err: error, userId }, "Load templates failed");
     return [];
   }
   return (data || []).map(rowToTemplate);
@@ -163,13 +164,13 @@ export async function saveTemplate(template: Template, userId: string): Promise<
     .from("templates")
     .upsert(row, { onConflict: "id" });
 
-  if (error) console.error("Error saving template:", error);
+  if (error) logger.error({ err: error, userId, templateId: template.id }, "Save template failed");
   return template;
 }
 
 export async function deleteTemplate(id: string, userId: string): Promise<void> {
   const { error } = await supabase.from("templates").delete().eq("id", id).eq("user_id", userId);
-  if (error) console.error("Error deleting template:", error);
+  if (error) logger.error({ err: error, userId, templateId: id }, "Delete template failed");
 }
 
 // --- Conversations ---
@@ -199,7 +200,7 @@ export async function saveConversation(conv: Conversation, userId: string): Prom
     .from("conversations")
     .upsert(row, { onConflict: "id" });
 
-  if (error) console.error("Error saving conversation:", error);
+  if (error) logger.error({ err: error, userId, convId: conv.id }, "Save conversation failed");
   return conv;
 }
 
