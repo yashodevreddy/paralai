@@ -1,4 +1,5 @@
 import { supabase } from "./supabase/server";
+import { logger } from "./logger";
 
 /**
  * Per-user daily Claude token cap.
@@ -47,7 +48,7 @@ export async function getDailyUsage(userId: string): Promise<number> {
     .maybeSingle();
 
   if (error) {
-    console.error("usage_log read failed:", error.message);
+    logger.error({ err: error, userId }, "usage_log read failed");
     // Fail-closed: if we can't read the counter, deny new spend.
     throw new BudgetExceededError(-1, DAILY_TOKEN_LIMIT);
   }
@@ -63,38 +64,24 @@ export async function assertWithinBudget(userId: string): Promise<void> {
   }
 }
 
-/** Increments today's counter for the user. Idempotent via composite PK upsert. */
+/**
+ * Atomically adds tokens to today's counter for the user. Calls the
+ * `usage_increment` Postgres function (see migrations/004_atomic_usage.sql)
+ * so two concurrent Claude calls can't lose an update to each other.
+ */
 export async function recordUsage(
   userId: string,
   inputTokens: number,
   outputTokens: number
 ): Promise<void> {
-  const day = todayUTC();
-  // Read current row, then upsert with summed values. Two queries, but the
-  // composite PK guarantees we don't double-insert. Acceptable for a per-user
-  // hot path that runs at most a few times per minute.
-  const { data: existing } = await supabase
-    .from("usage_log")
-    .select("input_tokens, output_tokens")
-    .eq("user_id", userId)
-    .eq("day", day)
-    .maybeSingle();
+  const { error } = await supabase.rpc("usage_increment", {
+    p_user_id: userId,
+    p_day: todayUTC(),
+    p_input_tokens: inputTokens,
+    p_output_tokens: outputTokens,
+  });
 
-  const newInput = Number(existing?.input_tokens || 0) + inputTokens;
-  const newOutput = Number(existing?.output_tokens || 0) + outputTokens;
-
-  const { error } = await supabase.from("usage_log").upsert(
-    {
-      user_id: userId,
-      day,
-      input_tokens: newInput,
-      output_tokens: newOutput,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,day" }
-  );
-
-  if (error) console.error("usage_log write failed:", error.message);
+  if (error) logger.error({ err: error, userId }, "usage_log write failed");
 }
 
 /** Guard for document text inputs before they reach Claude. */

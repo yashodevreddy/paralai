@@ -111,6 +111,28 @@ $func$;
 
 GRANT EXECUTE ON FUNCTION public.rate_limit_increment(TEXT, TIMESTAMPTZ, INT) TO anon, authenticated, service_role;
 
+-- Atomic per-user daily token counter (see migrations/004_atomic_usage.sql)
+CREATE OR REPLACE FUNCTION public.usage_increment(
+  p_user_id UUID,
+  p_day DATE,
+  p_input_tokens BIGINT,
+  p_output_tokens BIGINT
+) RETURNS void
+LANGUAGE plpgsql
+AS $func$
+BEGIN
+  INSERT INTO public.usage_log AS ul (user_id, day, input_tokens, output_tokens, updated_at)
+       VALUES (p_user_id, p_day, p_input_tokens, p_output_tokens, now())
+  ON CONFLICT (user_id, day)
+  DO UPDATE SET
+    input_tokens  = ul.input_tokens  + EXCLUDED.input_tokens,
+    output_tokens = ul.output_tokens + EXCLUDED.output_tokens,
+    updated_at    = now();
+END;
+$func$;
+
+GRANT EXECUTE ON FUNCTION public.usage_increment(UUID, DATE, BIGINT, BIGINT) TO service_role;
+
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_documents_user ON public.documents(user_id);
 CREATE INDEX IF NOT EXISTS idx_templates_user ON public.templates(user_id);
