@@ -81,8 +81,19 @@ async function createTestUser(): Promise<TestUser> {
     },
   });
 
-  const { error: signInErr } = await client.auth.signInWithPassword({ email, password });
-  if (signInErr) throw new Error(`Failed to sign in: ${signInErr.message}`);
+  // Bypass Turnstile in tests: admin-generated magic link → verifyOtp sets cookies without captcha.
+  const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email,
+  });
+  if (linkErr || !linkData.properties?.hashed_token) {
+    throw new Error(`Failed to generate magic link: ${linkErr?.message}`);
+  }
+  const { error: verifyErr } = await client.auth.verifyOtp({
+    token_hash: linkData.properties.hashed_token,
+    type: "magiclink",
+  });
+  if (verifyErr) throw new Error(`Failed to verify OTP: ${verifyErr.message}`);
   await client.auth.getUser();
 
   const cookieHeader = Array.from(jar.entries())
