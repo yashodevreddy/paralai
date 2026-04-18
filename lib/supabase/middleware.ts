@@ -1,6 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// Default-allow: only paths listed here require auth; everything else is public
+// (landing, legal pages, auth-recovery flows, SEO files like robots/sitemap).
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/generate",
+  "/review",
+  "/templates",
+  "/settings",
+];
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -25,22 +35,20 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // Refresh the session token
   const { data: { user } } = await supabase.auth.getUser();
 
-  // Protected routes — redirect to login if not authenticated
-  const isAuthPage = request.nextUrl.pathname.startsWith("/login") || request.nextUrl.pathname.startsWith("/signup");
-  const isPublicPage = request.nextUrl.pathname === "/";
-  const isApiRoute = request.nextUrl.pathname.startsWith("/api");
-  const isCallbackRoute = request.nextUrl.pathname.startsWith("/callback");
+  const { pathname } = request.nextUrl;
+  const isProtected = PROTECTED_PREFIXES.some(
+    (p) => pathname === p || pathname.startsWith(p + "/")
+  );
+  const isAuthPage = pathname === "/login" || pathname === "/signup";
 
-  if (!user && !isAuthPage && !isPublicPage && !isApiRoute && !isCallbackRoute) {
+  if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
-  // If logged in user tries to access login/signup, redirect to dashboard
   if (user && isAuthPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
