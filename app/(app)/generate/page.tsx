@@ -2,13 +2,30 @@
 
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FileText, PenTool, Loader2, ArrowRight, Send, Wand2 } from "lucide-react";
-import { Template, ExtractedContext } from "@/lib/types";
+import { FileText, PenTool, Loader2, ArrowRight, Send, Wand2, X } from "lucide-react";
+import { Template, ExtractedContext, Document } from "@/lib/types";
 import { stripMarkdown } from "@/lib/markdown";
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+}
+
+// Surface the actual server message when a response isn't JSON — e.g. Vercel's
+// "An error occurred..." text page on function timeouts — instead of leaking a
+// JSON.parse SyntaxError to the user.
+async function readErrorMessage(res: Response, fallback: string): Promise<string> {
+  const text = await res.text();
+  try {
+    const data = JSON.parse(text);
+    if (data?.error) return data.error;
+  } catch {
+    // fall through
+  }
+  if (res.status === 504 || /timeout/i.test(text)) {
+    return "The server took too long to respond. Try a shorter document or try again.";
+  }
+  return fallback;
 }
 
 function GenerateContent() {
@@ -21,6 +38,8 @@ function GenerateContent() {
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
   const [isGenerating, setIsGenerating] = useState(false);
+  const [streamedText, setStreamedText] = useState("");
+  const abortRef = useRef<AbortController | null>(null);
   const [prefilledContext, setPrefilledContext] = useState<ExtractedContext | null>(null);
 
   // Path B chat state
@@ -133,8 +152,7 @@ function GenerateContent() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Chat failed");
+        throw new Error(await readErrorMessage(res, "Chat failed"));
       }
 
       const data = await res.json();
@@ -149,8 +167,16 @@ function GenerateContent() {
     }
   };
 
+  const cancelGenerate = () => {
+    abortRef.current?.abort();
+  };
+
   const handleGenerate = async () => {
     setIsGenerating(true);
+    setStreamedText("");
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
       const body: Record<string, unknown> = {
         generationPath: selectedPath,
@@ -174,19 +200,69 @@ function GenerateContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: controller.signal,
       });
 
+      // Non-streaming error (validation, auth, rate limit) — server returns JSON.
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Generation failed");
+        throw new Error(await readErrorMessage(res, "Generation failed"));
       }
 
-      const data = await res.json();
-      router.push(`/review/${data.document.id}`);
+      if (!res.body) {
+        throw new Error("No response body");
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let doneDoc: Document | null = null;
+      let errorMsg: string | null = null;
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        // SSE events are separated by blank lines.
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+        for (const part of parts) {
+          const line = part.split("\n").find((l) => l.startsWith("data: "));
+          if (!line) continue;
+          const payload = line.slice(6);
+          try {
+            const evt = JSON.parse(payload) as
+              | { type: "delta"; text: string }
+              | { type: "done"; document: Document }
+              | { type: "error"; error: string; status?: number };
+            if (evt.type === "delta") {
+              setStreamedText((prev) => prev + evt.text);
+            } else if (evt.type === "done") {
+              doneDoc = evt.document;
+            } else if (evt.type === "error") {
+              errorMsg = evt.error;
+            }
+          } catch {
+            // skip malformed event
+          }
+        }
+      }
+
+      if (errorMsg) throw new Error(errorMsg);
+      if (doneDoc) {
+        router.push(`/review/${doneDoc.id}`);
+        return;
+      }
+      throw new Error("Stream ended without a document");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Generation failed");
+      if ((err as Error)?.name === "AbortError") {
+        // User cancelled — no alert.
+      } else {
+        alert(err instanceof Error ? err.message : "Generation failed");
+      }
     } finally {
       setIsGenerating(false);
+      abortRef.current = null;
     }
   };
 
@@ -198,6 +274,41 @@ function GenerateContent() {
           Create a legal document from a template or plain English description
         </p>
       </div>
+
+      {/* Live streaming preview */}
+      {isGenerating && (
+        <div className="rounded-2xl border border-accent/30 dark:border-amber-500/30 bg-white dark:bg-zinc-900 shadow-sm">
+          <div className="flex items-center justify-between border-b border-stone-100 dark:border-zinc-800 px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin text-accent dark:text-amber-400" />
+              <h3 className="text-sm font-semibold text-navy dark:text-zinc-100">
+                Drafting document{streamedText ? ` — ${streamedText.length.toLocaleString()} chars` : "…"}
+              </h3>
+            </div>
+            <button
+              onClick={cancelGenerate}
+              className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 dark:text-zinc-400 hover:bg-stone-100 dark:hover:bg-zinc-800"
+            >
+              <X className="h-3.5 w-3.5" />
+              Cancel
+            </button>
+          </div>
+          <div
+            className="max-h-[500px] overflow-y-auto whitespace-pre-wrap px-8 py-6 text-slate-800 dark:text-zinc-100"
+            style={{
+              fontFamily: "'Times New Roman', 'Georgia', serif",
+              fontSize: "14px",
+              lineHeight: "1.7",
+            }}
+          >
+            {streamedText || (
+              <span className="text-slate-400 dark:text-zinc-500 italic">
+                Waiting for first token…
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Pre-filled context banner */}
       {prefilledContext && (

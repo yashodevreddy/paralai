@@ -74,8 +74,19 @@ async function createTestUser(label: string): Promise<TestUser> {
     },
   });
 
-  const { error: signInErr } = await client.auth.signInWithPassword({ email, password });
-  if (signInErr) throw new Error(`Failed to sign in test user: ${signInErr.message}`);
+  // Bypass Turnstile in tests: admin-generated magic link → verifyOtp sets cookies without captcha.
+  const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email,
+  });
+  if (linkErr || !linkData.properties?.hashed_token) {
+    throw new Error(`Failed to generate magic link: ${linkErr?.message}`);
+  }
+  const { error: verifyErr } = await client.auth.verifyOtp({
+    token_hash: linkData.properties.hashed_token,
+    type: "magiclink",
+  });
+  if (verifyErr) throw new Error(`Failed to verify OTP: ${verifyErr.message}`);
 
   // Force a getUser call to trigger any pending setAll writes
   await client.auth.getUser();

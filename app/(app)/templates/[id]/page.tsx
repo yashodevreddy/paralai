@@ -86,25 +86,6 @@ export default function TemplateDetailPage() {
         </div>
       </div>
 
-      {/* Variables */}
-      {template.variables.length > 0 && (
-        <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold text-navy dark:text-zinc-100">
-            Detected Variables
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {template.variables.map((v) => (
-              <span
-                key={v}
-                className="rounded-lg bg-accent/5 dark:bg-amber-500/10 px-3 py-1.5 font-mono text-xs text-accent dark:text-amber-400"
-              >
-                {`{{${v}}}`}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Template Text */}
       <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
         <div className="border-b border-stone-100 dark:border-zinc-800 px-4 py-2.5">

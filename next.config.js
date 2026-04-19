@@ -5,6 +5,11 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ["mammoth", "pdf-parse", "pdfkit"],
   },
+  async rewrites() {
+    // Legacy crawlers and some browsers fetch /favicon.ico directly. Serve the
+    // PNG from app/icon.tsx there so the request doesn't 404.
+    return [{ source: "/favicon.ico", destination: "/icon" }];
+  },
 };
 
 module.exports = withSentryConfig(nextConfig, {

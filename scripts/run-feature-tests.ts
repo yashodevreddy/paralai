@@ -69,8 +69,19 @@ async function createTestUser(): Promise<TestUser> {
     },
   });
 
-  const { error: signInErr } = await client.auth.signInWithPassword({ email, password });
-  if (signInErr) throw new Error(`Failed to sign in: ${signInErr.message}`);
+  // Bypass Turnstile in tests: admin-generated magic link → verifyOtp sets cookies without captcha.
+  const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email,
+  });
+  if (linkErr || !linkData.properties?.hashed_token) {
+    throw new Error(`Failed to generate magic link: ${linkErr?.message}`);
+  }
+  const { error: verifyErr } = await client.auth.verifyOtp({
+    token_hash: linkData.properties.hashed_token,
+    type: "magiclink",
+  });
+  if (verifyErr) throw new Error(`Failed to verify OTP: ${verifyErr.message}`);
   await client.auth.getUser();
 
   const cookieHeader = Array.from(jar.entries())
@@ -98,6 +109,40 @@ async function apiCall(
 
   const res = await fetch(`${BASE}${path}`, { method, headers, body: bodyInit });
   if (rawResponse) return { status: res.status, raw: res } as const;
+
+  if (res.headers.get("content-type")?.includes("text/event-stream") && res.body) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalBody: Record<string, unknown> | null = null;
+    let status = res.status;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split("\n\n");
+      buffer = parts.pop() ?? "";
+      for (const part of parts) {
+        const line = part.split("\n").find((l) => l.startsWith("data: "));
+        if (!line) continue;
+        try {
+          const evt = JSON.parse(line.slice(6)) as {
+            type: string;
+            text?: string;
+            document?: unknown;
+            error?: string;
+            status?: number;
+          };
+          if (evt.type === "done") finalBody = { document: evt.document };
+          else if (evt.type === "error") {
+            finalBody = { error: evt.error };
+            if (typeof evt.status === "number") status = evt.status;
+          }
+        } catch { /* ignore malformed */ }
+      }
+    }
+    return { status, body: (finalBody ?? {}) as Record<string, unknown> };
+  }
 
   let json: unknown = null;
   try { json = await res.json(); } catch { /* ignore */ }
