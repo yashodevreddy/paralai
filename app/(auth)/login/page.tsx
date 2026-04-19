@@ -69,19 +69,10 @@ export default function LoginPage() {
 
   return (
     <AuthFrame
-      eyebrow="Welcome back, advocate"
-      headline={
-        <>
-          The brief is read.
-          <br />
-          <span className="italic-serif" style={{ color: "var(--accent-c)" }}>
-            The pen awaits.
-          </span>
-        </>
-      }
-      subheadline="Pick up where you left off. Your drafts, reviews, and templates are exactly as you filed them — encrypted end-to-end and never touched by a training set."
+      headline="Welcome back."
+      subheadline="Pick up where you left off. Your drafts, reviews, and templates are exactly as you filed them — encrypted end-to-end and never used to train any model."
     >
-      <h2 className="font-display" style={{ fontSize: 32, marginBottom: 6 }}>
+      <h2 style={{ fontSize: 28, marginBottom: 6, fontWeight: 500, letterSpacing: "-0.015em" }}>
         Sign in
       </h2>
       <p className="mb-8" style={{ fontSize: 14, color: "var(--text-muted)" }}>

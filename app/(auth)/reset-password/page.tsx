@@ -71,19 +71,10 @@ function ResetPasswordForm() {
 
   return (
     <AuthFrame
-      eyebrow="Fresh pen, fresh ink"
-      headline={
-        <>
-          Sign the
-          <br />
-          <span className="italic-serif" style={{ color: "var(--accent-c)" }}>
-            new brief.
-          </span>
-        </>
-      }
+      headline="Set a new password."
       subheadline="Choose a password you'll remember. You'll be signed out of every session and will sign back in with the new credentials."
     >
-      <h2 className="font-display" style={{ fontSize: 32, marginBottom: 6 }}>
+      <h2 style={{ fontSize: 28, marginBottom: 6, fontWeight: 500, letterSpacing: "-0.015em" }}>
         Set a new password
       </h2>
       <p

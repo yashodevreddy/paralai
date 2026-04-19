@@ -77,16 +77,7 @@ export default function SignUpPage() {
   if (success) {
     return (
       <AuthFrame
-        eyebrow="Check your inbox"
-        headline={
-          <>
-            One last step —
-            <br />
-            <span className="italic-serif" style={{ color: "var(--accent-c)" }}>
-              confirm your address.
-            </span>
-          </>
-        }
+        headline="Almost there."
         subheadline="We've sent a confirmation link to your email. Click it to activate your account and sign in."
       >
         <div
@@ -101,7 +92,7 @@ export default function SignUpPage() {
         >
           <Check className="h-6 w-6" />
         </div>
-        <h2 className="font-display" style={{ fontSize: 32, marginBottom: 6 }}>
+        <h2 style={{ fontSize: 28, marginBottom: 6, fontWeight: 500, letterSpacing: "-0.015em" }}>
           Check your email
         </h2>
         <p
@@ -124,19 +115,10 @@ export default function SignUpPage() {
 
   return (
     <AuthFrame
-      eyebrow="File your first brief"
-      headline={
-        <>
-          The chamber is ready.
-          <br />
-          <span className="italic-serif" style={{ color: "var(--accent-c)" }}>
-            Pick up your pen.
-          </span>
-        </>
-      }
-      subheadline="Create an account and start your 14-day trial. No card required. Encrypted end-to-end; your drafts are never used to train any model."
+      headline="Start drafting today."
+      subheadline="Create an account and begin your 14-day trial. No card required. Encrypted end-to-end; your drafts are never used to train any model."
     >
-      <h2 className="font-display" style={{ fontSize: 32, marginBottom: 6 }}>
+      <h2 style={{ fontSize: 28, marginBottom: 6, fontWeight: 500, letterSpacing: "-0.015em" }}>
         Create account
       </h2>
       <p className="mb-8" style={{ fontSize: 14, color: "var(--text-muted)" }}>

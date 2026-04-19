@@ -54,16 +54,7 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <AuthFrame
-        eyebrow="Link dispatched"
-        headline={
-          <>
-            A fresh brief
-            <br />
-            <span className="italic-serif" style={{ color: "var(--accent-c)" }}>
-              is on the way.
-            </span>
-          </>
-        }
+        headline="Link on the way."
         subheadline="Check the inbox you signed up with. Open the link within 60 minutes to set a new password."
       >
         <div
@@ -78,7 +69,7 @@ export default function ForgotPasswordPage() {
         >
           <Check className="h-6 w-6" />
         </div>
-        <h2 className="font-display" style={{ fontSize: 32, marginBottom: 6 }}>
+        <h2 style={{ fontSize: 28, marginBottom: 6, fontWeight: 500, letterSpacing: "-0.015em" }}>
           Check your email
         </h2>
         <p
@@ -101,19 +92,10 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthFrame
-      eyebrow="Misplaced your signature?"
-      headline={
-        <>
-          A fresh brief
-          <br />
-          <span className="italic-serif" style={{ color: "var(--accent-c)" }}>
-            restores the file.
-          </span>
-        </>
-      }
-      subheadline="Tell us the email you filed under. We'll send a one-time link to set a new password. Expires in 60 minutes — use it or request another."
+      headline="Reset your password."
+      subheadline="Tell us the email you signed up with. We'll send a one-time link to set a new password. Expires in 60 minutes — use it or request another."
     >
-      <h2 className="font-display" style={{ fontSize: 32, marginBottom: 6 }}>
+      <h2 style={{ fontSize: 28, marginBottom: 6, fontWeight: 500, letterSpacing: "-0.015em" }}>
         Reset password
       </h2>
       <p
