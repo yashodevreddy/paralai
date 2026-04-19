@@ -20,7 +20,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       onClick={toggle}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`btn-press rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-stone-100 hover:text-navy dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 ${className}`}
+      className={`btn-press rounded-lg p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-900 dark:text-ink-500 dark:hover:bg-ink-800 dark:hover:text-ink-100 ${className}`}
     >
       {/* Render a consistent icon on SSR to avoid hydration mismatch */}
       {!mounted ? (

@@ -69,28 +69,28 @@ export default function SaveTemplateModal({
       <div className="absolute inset-0 bg-black/40" />
 
       <div
-        className="relative z-10 w-full max-w-md rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl"
+        className="relative z-10 w-full max-w-md rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800 px-5 py-4">
-          <h2 className="text-base font-semibold text-navy dark:text-zinc-100">
+        <div className="flex items-center justify-between border-b border-ink-200 dark:border-ink-800 px-5 py-4">
+          <h2 className="text-base font-semibold text-ink-900 dark:text-ink-100">
             Save as Template
           </h2>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-400 dark:text-zinc-500 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
+            className="rounded-lg p-1.5 text-ink-400 dark:text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-ink-900 dark:hover:text-ink-100"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-3 px-5 py-4">
-          <p className="text-xs text-slate-500 dark:text-zinc-400">
+          <p className="text-xs text-ink-500 dark:text-ink-400">
             Save the current document as a reusable template in My Templates.
           </p>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+            <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
               Template Name
             </label>
             <input
@@ -100,17 +100,17 @@ export default function SaveTemplateModal({
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="e.g., Standard NDA"
-              className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-navy dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+              className="w-full rounded-lg border border-ink-300 dark:border-ink-700 bg-white dark:bg-ink-900 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 placeholder:text-ink-400 dark:placeholder:text-ink-600 focus:border-oxblood-700 focus:outline-none focus:ring-1 focus:ring-oxblood-700"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+            <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
               Category
             </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+              className="w-full rounded-lg border border-ink-300 dark:border-ink-700 bg-white dark:bg-ink-900 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 focus:border-oxblood-700 focus:outline-none focus:ring-1 focus:ring-oxblood-700"
             >
               {DEFAULT_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -121,17 +121,17 @@ export default function SaveTemplateModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-stone-200 dark:border-zinc-800 px-5 py-4">
+        <div className="flex items-center justify-end gap-2 border-t border-ink-200 dark:border-ink-800 px-5 py-4">
           <button
             onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm text-slate-600 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800"
+            className="rounded-lg px-4 py-2 text-sm text-ink-600 dark:text-ink-300 hover:bg-ink-100 dark:hover:bg-ink-800"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
             disabled={isSaving || !title.trim()}
-            className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent/90 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg bg-oxblood-700 px-4 py-2 text-sm font-semibold text-white hover:bg-oxblood-700/90 disabled:opacity-50"
           >
             {isSaving ? (
               <Loader2 className="h-4 w-4 animate-spin" />

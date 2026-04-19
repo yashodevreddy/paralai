@@ -90,19 +90,19 @@ export default function UploadZone({
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
-      className={`relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 transition-all duration-200 ${
+      className={`relative flex flex-col items-center justify-center rounded-r-4 border-2 border-dashed p-10 transition-all duration-200 ${
         isDragging
-          ? "border-accent bg-accent-light/30 shadow-md dark:bg-amber-500/10"
-          : "border-stone-300 bg-white hover:border-accent/40 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-amber-500/40 dark:hover:bg-zinc-800/50"
+          ? "border-oxblood-700 bg-oxblood-50/30 shadow-md dark:bg-oxblood-500/10"
+          : "border-ink-300 bg-white hover:border-oxblood-700/40 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:hover:border-oxblood-500/40 dark:hover:bg-ink-800/50"
       }`}
     >
       {isUploading ? (
         <div className="flex flex-col items-center gap-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-light dark:bg-amber-500/15">
-            <Loader2 className="h-7 w-7 animate-spin text-accent dark:text-amber-400" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-r-4 bg-oxblood-50 dark:bg-oxblood-500/15">
+            <Loader2 className="h-7 w-7 animate-spin text-oxblood-700 dark:text-oxblood-400" />
           </div>
-          <p className="text-sm text-slate-600 dark:text-zinc-400">
-            Extracting and analyzing <span className="font-medium text-navy dark:text-zinc-100">{fileName}</span>...
+          <p className="text-sm text-ink-600 dark:text-ink-400">
+            Extracting and analyzing <span className="font-medium text-ink-900 dark:text-ink-100">{fileName}</span>...
           </p>
         </div>
       ) : (
@@ -115,20 +115,20 @@ export default function UploadZone({
           />
           {fileName && !error ? (
             <div className="flex flex-col items-center gap-2">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-light dark:bg-amber-500/15">
-                <FileText className="h-7 w-7 text-accent dark:text-amber-400" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-r-4 bg-oxblood-50 dark:bg-oxblood-500/15">
+                <FileText className="h-7 w-7 text-oxblood-700 dark:text-oxblood-400" />
               </div>
-              <p className="text-sm font-medium text-navy dark:text-zinc-100">{fileName}</p>
+              <p className="text-sm font-medium text-ink-900 dark:text-ink-100">{fileName}</p>
               <p className="text-xs text-green-600 dark:text-green-400">Processing complete</p>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-stone-100 dark:bg-zinc-800">
-                <Upload className="h-7 w-7 text-stone-400 dark:text-zinc-500" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-r-4 bg-ink-100 dark:bg-ink-800">
+                <Upload className="h-7 w-7 text-ink-400 dark:text-ink-500" />
               </div>
               <div className="text-center">
-                <p className="text-sm font-medium text-navy dark:text-zinc-100">{label}</p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-500">
+                <p className="text-sm font-medium text-ink-900 dark:text-ink-100">{label}</p>
+                <p className="mt-1 text-xs text-ink-500 dark:text-ink-500">
                   Drag and drop or click to browse — PDF or DOCX only
                 </p>
               </div>

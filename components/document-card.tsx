@@ -16,16 +16,16 @@ interface DocumentCardProps {
 
 const riskColors = {
   HIGH: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
-  MEDIUM: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  MEDIUM: "bg-oxblood-100 text-oxblood-700 dark:bg-oxblood-500/15 dark:text-oxblood-300",
   LOW: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300",
-  "": "bg-stone-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400",
+  "": "bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-400",
 };
 
 const riskBorderColors = {
   HIGH: "border-l-red-500",
-  MEDIUM: "border-l-amber-500",
+  MEDIUM: "border-l-oxblood-500",
   LOW: "border-l-green-500",
-  "": "border-l-stone-300 dark:border-l-zinc-700",
+  "": "border-l-ink-300 dark:border-l-ink-700",
 };
 
 function relativeTime(dateStr: string): string {
@@ -95,21 +95,21 @@ export default function DocumentCard({
 
   return (
     <Link href={`/review/${id}`}>
-      <div className={`group relative overflow-hidden rounded-2xl border border-stone-200 border-l-4 ${riskBorderColors[riskLevel || ""]} bg-white p-4 shadow-card transition-all duration-200 hover:shadow-card-hover hover:border-stone-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700`}
+      <div className={`group relative overflow-hidden rounded-r-4 border border-ink-200 border-l-4 ${riskBorderColors[riskLevel || ""]} bg-white p-4 shadow-card transition-all duration-200 hover:shadow-card-hover hover:border-ink-300 dark:border-ink-800 dark:bg-ink-900 dark:hover:border-ink-700`}
         style={{ transform: "translateY(0)", transition: "transform 0.2s, box-shadow 0.2s, border-color 0.2s" }}
         onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)"; }}
         onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(0)"; }}
       >
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-light dark:bg-amber-500/15">
-              <FileText className="h-4 w-4 text-accent dark:text-amber-400" />
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-oxblood-50 dark:bg-oxblood-500/15">
+              <FileText className="h-4 w-4 text-oxblood-700 dark:text-oxblood-400" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-navy group-hover:text-accent truncate transition-colors dark:text-zinc-100 dark:group-hover:text-amber-400">
+              <p className="text-sm font-medium text-ink-900 group-hover:text-oxblood-700 truncate transition-colors dark:text-ink-100 dark:group-hover:text-oxblood-400">
                 {cleanDisplayName(fileName)}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-500">
+              <p className="mt-0.5 text-xs text-ink-500 dark:text-ink-500">
                 {cleanDisplayName(documentType) || "Unclassified"}
               </p>
             </div>
@@ -126,7 +126,7 @@ export default function DocumentCard({
               <button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="rounded p-1 text-transparent transition-colors group-hover:text-stone-300 group-hover:hover:text-red-500 dark:group-hover:text-zinc-600 dark:group-hover:hover:text-red-400"
+                className="rounded p-1 text-transparent transition-colors group-hover:text-ink-300 group-hover:hover:text-red-500 dark:group-hover:text-ink-600 dark:group-hover:hover:text-red-400"
                 title="Delete document"
                 aria-label="Delete document"
               >
@@ -138,11 +138,11 @@ export default function DocumentCard({
 
         {showConfirm && (
           <div
-            className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/95 backdrop-blur-sm dark:bg-zinc-900/95"
+            className="absolute inset-0 z-10 flex items-center justify-center rounded-r-4 bg-white/95 backdrop-blur-sm dark:bg-ink-900/95"
             onClick={cancelDelete}
           >
             <div className="text-center" onClick={(e) => e.stopPropagation()}>
-              <p className="text-xs font-medium text-slate-600 dark:text-zinc-300">Delete this document?</p>
+              <p className="text-xs font-medium text-ink-600 dark:text-ink-300">Delete this document?</p>
               <div className="mt-2.5 flex items-center justify-center gap-2">
                 <button
                   onClick={handleDelete}
@@ -153,7 +153,7 @@ export default function DocumentCard({
                 </button>
                 <button
                   onClick={cancelDelete}
-                  className="btn-press rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-stone-100 hover:text-slate-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                  className="btn-press rounded-lg px-3.5 py-1.5 text-xs font-medium text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-700 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-ink-200"
                 >
                   Cancel
                 </button>
@@ -162,7 +162,7 @@ export default function DocumentCard({
           </div>
         )}
 
-        <div className="mt-3 flex items-center gap-1 text-xs text-slate-400 dark:text-zinc-500">
+        <div className="mt-3 flex items-center gap-1 text-xs text-ink-400 dark:text-ink-500">
           <Clock className="h-3 w-3" />
           {relativeTime(createdAt)}
         </div>

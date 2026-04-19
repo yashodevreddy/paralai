@@ -26,7 +26,7 @@ const categoryColors: Record<string, { badge: string; tint: string }> = {
   "Partnership Deed": { badge: "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300", tint: "bg-cyan-50/40 dark:bg-cyan-500/5" },
 };
 
-const defaultColors = { badge: "bg-stone-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300", tint: "bg-stone-50/40 dark:bg-zinc-800/20" };
+const defaultColors = { badge: "bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300", tint: "bg-ink-50/40 dark:bg-ink-800/20" };
 
 export default function TemplateCard({
   id,
@@ -77,7 +77,7 @@ export default function TemplateCard({
   const colors = categoryColors[category] || defaultColors;
 
   return (
-    <div className={`group relative overflow-hidden rounded-2xl border border-stone-200 ${colors.tint} bg-white shadow-card transition-all duration-200 hover:shadow-card-hover hover:border-stone-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700`}
+    <div className={`group relative overflow-hidden rounded-r-4 border border-ink-200 ${colors.tint} bg-white shadow-card transition-all duration-200 hover:shadow-card-hover hover:border-ink-300 dark:border-ink-800 dark:bg-ink-900 dark:hover:border-ink-700`}
       style={{ transform: "translateY(0)", transition: "transform 0.2s, box-shadow 0.2s, border-color 0.2s" }}
       onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)"; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(0)"; }}
@@ -85,19 +85,19 @@ export default function TemplateCard({
       <Link href={`/templates/${id}`}>
         <div className="p-4">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-light dark:bg-amber-500/15">
-              <FileCode className="h-4 w-4 text-accent dark:text-amber-400" />
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-oxblood-50 dark:bg-oxblood-500/15">
+              <FileCode className="h-4 w-4 text-oxblood-700 dark:text-oxblood-400" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between">
-                <p className="truncate text-sm font-medium text-navy group-hover:text-accent transition-colors dark:text-zinc-100 dark:group-hover:text-amber-400">
+                <p className="truncate text-sm font-medium text-ink-900 group-hover:text-oxblood-700 transition-colors dark:text-ink-100 dark:group-hover:text-oxblood-400">
                   {cleanDisplayName(title)}
                 </p>
                 {onDelete && (
                   <button
                     onClick={handleDelete}
                     disabled={isDeleting}
-                    className="ml-2 rounded p-1 text-transparent transition-colors group-hover:text-stone-300 group-hover:hover:text-red-500 dark:group-hover:text-zinc-600 dark:group-hover:hover:text-red-400"
+                    className="ml-2 rounded p-1 text-transparent transition-colors group-hover:text-ink-300 group-hover:hover:text-red-500 dark:group-hover:text-ink-600 dark:group-hover:hover:text-red-400"
                     title="Delete template"
                     aria-label="Delete template"
                   >
@@ -110,13 +110,13 @@ export default function TemplateCard({
                   <Tag className="h-3 w-3" />
                   {category}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2.5 py-0.5 text-xs font-medium text-ink-600 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-300">
                   <Variable className="h-3 w-3" />
                   {variableCount} var{variableCount !== 1 ? "s" : ""}
                 </span>
-                <span className="text-xs text-slate-400 dark:text-zinc-500">v{version}</span>
+                <span className="text-xs text-ink-400 dark:text-ink-500">v{version}</span>
                 {scope && (
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-zinc-500">
+                  <span className="inline-flex items-center gap-1 text-xs text-ink-400 dark:text-ink-500">
                     {scope === "firm" ? <Building2 className="h-3 w-3" /> : <User className="h-3 w-3" />}
                   </span>
                 )}
@@ -129,11 +129,11 @@ export default function TemplateCard({
       {/* Delete confirmation overlay */}
       {showConfirm && (
         <div
-          className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/95 backdrop-blur-sm dark:bg-zinc-900/95"
+          className="absolute inset-0 z-10 flex items-center justify-center rounded-r-4 bg-white/95 backdrop-blur-sm dark:bg-ink-900/95"
           onClick={cancelDelete}
         >
           <div className="text-center" onClick={(e) => e.stopPropagation()}>
-            <p className="text-xs font-medium text-slate-600 dark:text-zinc-300">Delete this template?</p>
+            <p className="text-xs font-medium text-ink-600 dark:text-ink-300">Delete this template?</p>
             <div className="mt-2.5 flex items-center justify-center gap-2">
               <button
                 onClick={handleDelete}
@@ -144,7 +144,7 @@ export default function TemplateCard({
               </button>
               <button
                 onClick={cancelDelete}
-                className="btn-press rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-stone-100 hover:text-slate-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                className="btn-press rounded-lg px-3.5 py-1.5 text-xs font-medium text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-700 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-ink-200"
               >
                 Cancel
               </button>
@@ -158,7 +158,7 @@ export default function TemplateCard({
         <div className="px-4 pb-4">
           <button
             onClick={(e) => { e.preventDefault(); onQuickUse(); }}
-            className="btn-press flex w-full items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent-light/40 py-1.5 text-xs font-semibold text-accent transition-all hover:bg-accent hover:text-white dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500 dark:hover:text-zinc-950"
+            className="btn-press flex w-full items-center justify-center gap-1.5 rounded-lg border border-oxblood-700/30 bg-oxblood-50/40 py-1.5 text-xs font-semibold text-oxblood-700 transition-all hover:bg-oxblood-700 hover:text-white dark:border-oxblood-500/30 dark:bg-oxblood-500/10 dark:text-oxblood-400 dark:hover:bg-oxblood-500 dark:hover:text-ink-950"
           >
             Use Template
             <ArrowRight className="h-3 w-3" />
