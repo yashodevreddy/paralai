@@ -11,6 +11,23 @@ interface ChatMessage {
   content: string;
 }
 
+// Surface the actual server message when a response isn't JSON — e.g. Vercel's
+// "An error occurred..." text page on function timeouts — instead of leaking a
+// JSON.parse SyntaxError to the user.
+async function readErrorMessage(res: Response, fallback: string): Promise<string> {
+  const text = await res.text();
+  try {
+    const data = JSON.parse(text);
+    if (data?.error) return data.error;
+  } catch {
+    // fall through
+  }
+  if (res.status === 504 || /timeout/i.test(text)) {
+    return "The server took too long to respond. Try a shorter document or try again.";
+  }
+  return fallback;
+}
+
 function GenerateContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -133,8 +150,7 @@ function GenerateContent() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Chat failed");
+        throw new Error(await readErrorMessage(res, "Chat failed"));
       }
 
       const data = await res.json();
@@ -177,8 +193,7 @@ function GenerateContent() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Generation failed");
+        throw new Error(await readErrorMessage(res, "Generation failed"));
       }
 
       const data = await res.json();
