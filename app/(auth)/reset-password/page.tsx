@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Scale, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Recovery links arrive as ?token_hash=...&type=recovery. We defer the
+  // verifyOtp call until form submit so that email link scanners that prefetch
+  // the URL (Gmail, Outlook, etc.) only load the page HTML — the single-use
+  // token isn't burned until the real user submits a new password.
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type");
+
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -30,8 +38,22 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
 
-    // The /callback route has already exchanged the recovery code and written the
-    // session cookie, so updateUser runs against the authenticated session.
+    // Two entry paths:
+    //   1. token_hash present → verify now (establishes session), then updateUser.
+    //   2. No token_hash → user came via /callback (legacy PKCE) and already has
+    //      a session; updateUser runs against it directly.
+    if (tokenHash && type) {
+      const { error: verifyErr } = await supabase.auth.verifyOtp({
+        type: type as "recovery",
+        token_hash: tokenHash,
+      });
+      if (verifyErr) {
+        setError("This reset link is invalid or has expired. Request a new one.");
+        setLoading(false);
+        return;
+      }
+    }
+
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
@@ -40,8 +62,6 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    // Sign out so the user logs in fresh with the new password. This also invalidates
-    // any other sessions that were live on the recovery link.
     await supabase.auth.signOut();
     router.replace("/login?reset=1");
   };
@@ -114,5 +134,19 @@ export default function ResetPasswordPage() {
         </Link>
       </p>
     </div>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-[40vh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        </div>
+      }
+    >
+      <ResetPasswordForm />
+    </Suspense>
   );
 }
