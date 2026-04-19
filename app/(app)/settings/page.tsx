@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Turnstile } from "@marsidev/react-turnstile";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/auth-provider";
 import DeleteAccountModal from "@/components/delete-account-modal";
 import { Loader2, Mail, User as UserIcon, Building2, KeyRound, Trash2 } from "lucide-react";
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export default function SettingsPage() {
   const { userProfile, loading: authLoading, signOut } = useAuth();
@@ -17,6 +20,8 @@ export default function SettingsPage() {
 
   const [pwSending, setPwSending] = useState(false);
   const [pwMsg, setPwMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [pwCaptchaToken, setPwCaptchaToken] = useState<string | null>(null);
+  const [pwCaptchaKey, setPwCaptchaKey] = useState(0);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -56,18 +61,31 @@ export default function SettingsPage() {
   const handlePasswordReset = async () => {
     if (!userProfile?.email) return;
     setPwMsg(null);
+
+    if (TURNSTILE_SITE_KEY && !pwCaptchaToken) {
+      setPwMsg({ type: "err", text: "Please complete the captcha" });
+      return;
+    }
+
     setPwSending(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(userProfile.email, {
         redirectTo: `${window.location.origin}/callback?next=/reset-password`,
+        ...(pwCaptchaToken ? { captchaToken: pwCaptchaToken } : {}),
       });
       if (error) {
         setPwMsg({ type: "err", text: error.message });
+        setPwCaptchaToken(null);
+        setPwCaptchaKey((k) => k + 1);
       } else {
         setPwMsg({ type: "ok", text: `Reset link sent to ${userProfile.email}.` });
+        setPwCaptchaToken(null);
+        setPwCaptchaKey((k) => k + 1);
       }
     } catch {
       setPwMsg({ type: "err", text: "Failed to send reset link" });
+      setPwCaptchaToken(null);
+      setPwCaptchaKey((k) => k + 1);
     } finally {
       setPwSending(false);
     }
@@ -185,6 +203,19 @@ export default function SettingsPage() {
             }`}
           >
             {pwMsg.text}
+          </div>
+        )}
+
+        {TURNSTILE_SITE_KEY && (
+          <div className="mb-3">
+            <Turnstile
+              key={pwCaptchaKey}
+              siteKey={TURNSTILE_SITE_KEY}
+              onSuccess={setPwCaptchaToken}
+              onError={() => setPwCaptchaToken(null)}
+              onExpire={() => setPwCaptchaToken(null)}
+              options={{ theme: "auto", size: "normal" }}
+            />
           </div>
         )}
 
