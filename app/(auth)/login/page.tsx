@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
   const supabase = createSupabaseBrowserClient();
   const resetSuccess =
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("reset") === "1";
@@ -40,6 +41,8 @@ export default function LoginPage() {
 
     if (error) {
       setError(error.message);
+      setCaptchaToken(null);
+      setCaptchaKey((k) => k + 1);
       setLoading(false);
       return;
     }
@@ -124,6 +127,7 @@ export default function LoginPage() {
           {TURNSTILE_SITE_KEY && (
             <div className="flex justify-center">
               <Turnstile
+                key={captchaKey}
                 siteKey={TURNSTILE_SITE_KEY}
                 onSuccess={setCaptchaToken}
                 onError={() => setCaptchaToken(null)}
