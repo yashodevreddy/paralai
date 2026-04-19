@@ -226,6 +226,13 @@ h1, h2, h3, h4, h5 {
     transform: translateY(-1px);
   }
 
+  /* Auth form input focus — used across login/signup/forgot/reset */
+  .auth-input:focus {
+    border-color: var(--accent-c) !important;
+    box-shadow: 0 0 0 3px
+      color-mix(in oklab, var(--accent-c) 20%, transparent);
+  }
+
   /* Typing indicator dots — still used by document-card / review */
   .typing-dot {
     display: inline-block;

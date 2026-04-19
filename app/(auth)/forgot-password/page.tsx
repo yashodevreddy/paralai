@@ -3,8 +3,14 @@
 import { useState } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { Scale, Loader2 } from "lucide-react";
+import { Loader2, Check } from "lucide-react";
 import Link from "next/link";
+import { AuthFrame } from "@/components/auth/AuthFrame";
+import {
+  AuthBanner,
+  EditorialField,
+  PrimaryButton,
+} from "@/components/auth/primitives";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
@@ -28,8 +34,6 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
 
-    // Point the recovery link at /callback?next=/reset-password so the existing
-    // code exchange logic establishes a session before the user sets a new password.
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/callback?next=/reset-password`,
       ...(captchaToken ? { captchaToken } : {}),
@@ -37,8 +41,6 @@ export default function ForgotPasswordPage() {
 
     if (error) {
       setError(error.message);
-      // Turnstile tokens are single-use — remount the widget so the next
-      // attempt gets a fresh token instead of replaying the consumed one.
       setCaptchaToken(null);
       setCaptchaKey((k) => k + 1);
       setLoading(false);
@@ -51,94 +53,125 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mb-4 flex items-center justify-center gap-2">
-            <Scale className="h-8 w-8 text-accent" />
-            <span className="text-2xl font-bold text-navy dark:text-zinc-100">ParaLAI</span>
-          </div>
+      <AuthFrame
+        eyebrow="Link dispatched"
+        headline={
+          <>
+            A fresh brief
+            <br />
+            <span className="italic-serif" style={{ color: "var(--accent-c)" }}>
+              is on the way.
+            </span>
+          </>
+        }
+        subheadline="Check the inbox you signed up with. Open the link within 60 minutes to set a new password."
+      >
+        <div
+          className="flex items-center justify-center mb-4"
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 999,
+            background: "var(--risk-low-bg)",
+            color: "var(--risk-low)",
+          }}
+        >
+          <Check className="h-6 w-6" />
         </div>
-        <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="mb-3 text-2xl">✓</div>
-          <h2 className="mb-2 text-lg font-semibold text-navy dark:text-zinc-100">Check your email</h2>
-          <p className="text-sm text-slate-500 dark:text-zinc-400">
-            If an account exists for <strong>{email}</strong>, we&apos;ve sent a link to reset
-            your password. It expires in 60 minutes.
-          </p>
-          <Link
-            href="/login"
-            className="mt-6 inline-block text-sm font-medium text-accent hover:underline dark:text-amber-400"
-          >
-            Back to login
-          </Link>
-        </div>
-      </div>
+        <h2 className="font-display" style={{ fontSize: 32, marginBottom: 6 }}>
+          Check your email
+        </h2>
+        <p
+          className="mb-8"
+          style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.55 }}
+        >
+          If an account exists for <strong>{email}</strong>, we&apos;ve sent a link
+          to reset your password. It expires in 60 minutes.
+        </p>
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 underline underline-offset-2"
+          style={{ color: "var(--accent-c)", fontSize: 14 }}
+        >
+          Back to sign in
+        </Link>
+      </AuthFrame>
     );
   }
 
   return (
-    <div className="w-full max-w-md">
-      <div className="mb-8 text-center">
-        <div className="mb-4 flex items-center justify-center gap-2">
-          <Scale className="h-8 w-8 text-accent" />
-          <span className="text-2xl font-bold text-navy dark:text-zinc-100">ParaLAI</span>
-        </div>
-        <p className="text-slate-500 dark:text-zinc-400">Reset your password</p>
-      </div>
+    <AuthFrame
+      eyebrow="Misplaced your signature?"
+      headline={
+        <>
+          A fresh brief
+          <br />
+          <span className="italic-serif" style={{ color: "var(--accent-c)" }}>
+            restores the file.
+          </span>
+        </>
+      }
+      subheadline="Tell us the email you filed under. We'll send a one-time link to set a new password. Expires in 60 minutes — use it or request another."
+    >
+      <h2 className="font-display" style={{ fontSize: 32, marginBottom: 6 }}>
+        Reset password
+      </h2>
+      <p
+        className="mb-8"
+        style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.55 }}
+      >
+        Enter the email you signed up with. We&apos;ll send a link to set a new
+        password.
+      </p>
 
-      <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        {error && (
-          <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">
-            {error}
+      {error && <AuthBanner tone="error">{error}</AuthBanner>}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <EditorialField
+          label="Email"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          placeholder="you@chamber.in"
+          required
+          autoComplete="email"
+        />
+
+        {TURNSTILE_SITE_KEY && (
+          <div className="flex justify-center pt-1">
+            <Turnstile
+              key={captchaKey}
+              siteKey={TURNSTILE_SITE_KEY}
+              onSuccess={setCaptchaToken}
+              onError={() => setCaptchaToken(null)}
+              onExpire={() => setCaptchaToken(null)}
+              options={{ theme: "auto", size: "normal" }}
+            />
           </div>
         )}
 
-        <p className="mb-4 text-sm text-slate-500 dark:text-zinc-400">
-          Enter the email you signed up with. We&apos;ll send a link to set a new password.
-        </p>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-200">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 px-3 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500"
-              placeholder="you@lawfirm.com"
-              required
-            />
-          </div>
-
-          {TURNSTILE_SITE_KEY && (
-            <div className="flex justify-center">
-              <Turnstile
-                key={captchaKey}
-                siteKey={TURNSTILE_SITE_KEY}
-                onSuccess={setCaptchaToken}
-                onError={() => setCaptchaToken(null)}
-                onExpire={() => setCaptchaToken(null)}
-                options={{ theme: "auto", size: "normal" }}
-              />
-            </div>
+        <PrimaryButton type="submit" disabled={loading}>
+          {loading ? (
+            <Loader2 className="h-5 w-5 animate-spin" />
+          ) : (
+            "Send reset link"
           )}
+        </PrimaryButton>
+      </form>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-amber-600 disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : "Send reset link"}
-          </button>
-        </form>
-      </div>
-
-      <p className="mt-6 text-center text-sm text-slate-500 dark:text-zinc-400">
+      <p
+        className="mt-8 text-center"
+        style={{ fontSize: 14, color: "var(--text-muted)" }}
+      >
         Remembered it?{" "}
-        <Link href="/login" className="font-medium text-accent hover:underline dark:text-amber-400">
-          Back to login
+        <Link
+          href="/login"
+          className="underline underline-offset-2"
+          style={{ color: "var(--accent-c)" }}
+        >
+          Back to sign in
         </Link>
       </p>
-    </div>
+    </AuthFrame>
   );
 }
