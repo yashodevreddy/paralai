@@ -50,7 +50,7 @@ export default async function LandingPage() {
         }}
       >
         <span>Vol. I · Indian Legal AI</span>
-        <span>New Delhi · {today}</span>
+        <span>India · {today}</span>
         <span>Edition 01 · paralai.in</span>
       </div>
 

@@ -15,7 +15,7 @@ export function AuthFrame({
   headline,
   subheadline,
   footerLeft = "Vol. I · Edition 01",
-  footerRight = "Signed · New Delhi",
+  footerRight = "Signed · India",
   children,
 }: AuthFrameProps) {
   return (
