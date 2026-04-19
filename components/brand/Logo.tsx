@@ -43,18 +43,18 @@ export function ParaLaiWordmark({ size = 22, showTagline = false, className }: W
     >
       <ParaLaiMark size={size} />
       <span
-        className="font-display leading-none"
+        className="leading-none"
         style={{
           fontSize: size * 0.95,
-          letterSpacing: "-0.02em",
-          fontWeight: 500,
+          letterSpacing: "-0.03em",
+          fontWeight: 600,
         }}
       >
         para<span style={{ color: "var(--accent-c)" }}>L</span>AI
       </span>
       {showTagline && (
         <span
-          className="font-mono uppercase"
+          className="uppercase"
           style={{
             fontSize: 10,
             letterSpacing: "0.12em",

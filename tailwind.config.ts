@@ -64,10 +64,8 @@ const config: Config = {
         secondary: "#0d9488",
       },
       fontFamily: {
-        display: ["var(--font-display)", "Newsreader", "Georgia", "serif"],
         sans: ["var(--font-body)", "Geist", "Inter", "system-ui", "-apple-system", "sans-serif"],
         mono: ["var(--font-mono)", "JetBrains Mono", "ui-monospace", "monospace"],
-        serif: ["var(--font-display)", "Newsreader", "Georgia", "serif"],
       },
       fontSize: {
         "t-caption": ["11px", { lineHeight: "1.3", letterSpacing: "0.12em" }],
