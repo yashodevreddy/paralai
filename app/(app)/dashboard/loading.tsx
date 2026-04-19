@@ -12,10 +12,10 @@ export default function DashboardLoading() {
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-5 shadow-card"
+            className="rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-5 shadow-sh-1"
           >
             <div className="flex items-center gap-4">
-              <div className="h-11 w-11 animate-pulse rounded-xl bg-ink-100 dark:bg-ink-800" />
+              <div className="h-11 w-11 animate-pulse rounded-r-3 bg-ink-100 dark:bg-ink-800" />
               <div className="space-y-2">
                 <div className="h-6 w-12 animate-pulse rounded bg-ink-100 dark:bg-ink-800" />
                 <div className="h-3 w-16 animate-pulse rounded bg-ink-100 dark:bg-ink-800" />
@@ -30,11 +30,10 @@ export default function DashboardLoading() {
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="overflow-hidden rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 shadow-card"
+            className="rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-6 shadow-sh-1"
           >
-            <div className="h-1 bg-ink-100 dark:bg-ink-800" />
-            <div className="space-y-3 p-6">
-              <div className="h-12 w-12 animate-pulse rounded-xl bg-ink-100 dark:bg-ink-800" />
+            <div className="space-y-3">
+              <div className="h-12 w-12 animate-pulse rounded-r-3 bg-ink-100 dark:bg-ink-800" />
               <div className="h-5 w-32 animate-pulse rounded bg-ink-100 dark:bg-ink-800" />
               <div className="space-y-2">
                 <div className="h-3 w-full animate-pulse rounded bg-ink-100 dark:bg-ink-800" />
