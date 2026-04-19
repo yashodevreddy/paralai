@@ -125,9 +125,9 @@ export default async function LandingPage() {
                 </span>{" "}
                 —
                 <br />
-                in the time
+                in minutes,
                 <br />
-                a kettle boils.
+                not hours.
               </h1>
 
               <p
@@ -135,11 +135,10 @@ export default async function LandingPage() {
                 style={{ fontSize: 19, lineHeight: 1.55, color: "var(--ink-700)" }}
               >
                 <span style={{ fontWeight: 500, color: "var(--text)" }}>ParaLAI</span>{" "}
-                is the AI-native workspace for solo advocates and small firms in India.
-                Upload a contract for a clause-by-clause risk review grounded in the{" "}
-                <em className="italic-serif">Indian Contract Act</em>, draft full
-                documents from a one-line brief, and keep your chamber&apos;s templates
-                in a single searchable library.
+                is the AI-native workspace for Indian advocates and small firms.
+                Clause-by-clause contract review with statute citations, full
+                document drafting from a one-line brief, and your chamber&apos;s
+                templates in one searchable library.
               </p>
 
               <div className="mt-9 flex flex-wrap gap-3.5 items-center">
@@ -248,43 +247,12 @@ export default async function LandingPage() {
                 className="mt-10 flex justify-between items-center text-xs"
                 style={{ color: "var(--text-muted)" }}
               >
-                <span>— ParaLAI flagged 4 items, 12 seconds.</span>
+                <span>— ParaLAI flags the risk, cites the statute.</span>
                 <span className="font-mono" style={{ letterSpacing: "0.1em" }}>
                   01/04
                 </span>
               </div>
             </aside>
-          </div>
-        </div>
-      </section>
-
-      {/* ===== Logo bar (built with input from advocates) ===== */}
-      <section
-        style={{
-          padding: "28px 48px",
-          borderBottom: "1px solid var(--border)",
-          background: "var(--paper-pure)",
-        }}
-      >
-        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-8 flex-wrap">
-          <div
-            className="font-mono uppercase"
-            style={{
-              fontSize: 11,
-              letterSpacing: "0.14em",
-              color: "var(--text-muted)",
-            }}
-          >
-            Built with input from advocates at
-          </div>
-          <div
-            className="flex gap-11 flex-wrap font-display italic"
-            style={{ fontSize: 18, color: "var(--text-muted)", fontWeight: 420 }}
-          >
-            <span>Delhi High Court Bar</span>
-            <span>Bombay Bar Association</span>
-            <span>Karnataka State Bar</span>
-            <span>NLSIU Alumni</span>
           </div>
         </div>
       </section>
@@ -534,7 +502,7 @@ export default async function LandingPage() {
               className="font-mono"
               style={{ fontSize: 12, color: "var(--text-muted)", letterSpacing: "0.08em" }}
             >
-              ≈ ₹33 / day — less than a chai and samosa at Connaught Place.
+              ≈ ₹33 / day — less than your morning chai.
             </div>
 
             <div

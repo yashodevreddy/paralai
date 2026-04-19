@@ -6,22 +6,25 @@ type MarkProps = {
   className?: string;
 };
 
+// Pilcrow (¶) — the paragraph mark. More distinctive than generic scales,
+// sits flush with the "paraLAI" wordmark, and doubles down on the editorial
+// thesis (legal text is paragraphs; paragraphs have a mark).
 export function ParaLaiMark({ size = 22, accentColor, className }: MarkProps) {
   const acc = accentColor ?? "var(--accent-c)";
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 56 56"
       fill="none"
       aria-hidden
       className={className}
     >
-      <path d="M16 4 L16 28" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
-      <path d="M5 10 L27 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
-      <path d="M5 10 L2.5 16 L7.5 16 Z" stroke="currentColor" strokeWidth="1.2" fill="none" />
-      <path d="M27 10 L24.5 16 L29.5 16 Z" stroke={acc} strokeWidth="1.2" fill="none" />
-      <path d="M11 28 L21 28" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+      <g fill={acc} fillRule="evenodd" transform="translate(4 0)">
+        <rect x="32" y="8" width="6" height="42" />
+        <rect x="14" y="8" width="6" height="42" />
+        <path d="M14 8 h20 a11 11 0 0 1 0 22 h-14 v-6 h14 a5 5 0 0 0 0 -10 h-20 z" />
+      </g>
     </svg>
   );
 }
