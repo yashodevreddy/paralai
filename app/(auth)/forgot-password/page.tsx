@@ -14,6 +14,7 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
   const supabase = createSupabaseBrowserClient();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -36,6 +37,10 @@ export default function ForgotPasswordPage() {
 
     if (error) {
       setError(error.message);
+      // Turnstile tokens are single-use — remount the widget so the next
+      // attempt gets a fresh token instead of replaying the consumed one.
+      setCaptchaToken(null);
+      setCaptchaKey((k) => k + 1);
       setLoading(false);
       return;
     }
@@ -108,6 +113,7 @@ export default function ForgotPasswordPage() {
           {TURNSTILE_SITE_KEY && (
             <div className="flex justify-center">
               <Turnstile
+                key={captchaKey}
                 siteKey={TURNSTILE_SITE_KEY}
                 onSuccess={setCaptchaToken}
                 onError={() => setCaptchaToken(null)}

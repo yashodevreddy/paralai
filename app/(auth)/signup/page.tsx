@@ -19,6 +19,7 @@ export default function SignUpPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
   const supabase = createSupabaseBrowserClient();
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -47,6 +48,8 @@ export default function SignUpPage() {
 
     if (error) {
       setError(error.message);
+      setCaptchaToken(null);
+      setCaptchaKey((k) => k + 1);
       setLoading(false);
       return;
     }
@@ -155,6 +158,7 @@ export default function SignUpPage() {
           {TURNSTILE_SITE_KEY && (
             <div className="flex justify-center">
               <Turnstile
+                key={captchaKey}
                 siteKey={TURNSTILE_SITE_KEY}
                 onSuccess={setCaptchaToken}
                 onError={() => setCaptchaToken(null)}
