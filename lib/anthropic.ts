@@ -70,3 +70,57 @@ export async function callClaude(
   }
   return textBlock.text;
 }
+
+/**
+ * Streaming variant of callClaude. Yields text deltas as they arrive and
+ * returns the full accumulated text at the end. Budget is checked up-front
+ * and usage is recorded once the stream completes — same contract as
+ * callClaude, just delivered incrementally.
+ */
+export async function* callClaudeStream(
+  systemPrompt: string,
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
+  maxTokens: number = 4000,
+  opts: CallClaudeOptions = {}
+): AsyncGenerator<string, string, void> {
+  const { userId, tier = "premium" } = opts;
+
+  if (userId) {
+    await assertWithinBudget(userId);
+  }
+
+  const stream = client.messages.stream({
+    model: MODEL_FOR_TIER[tier],
+    max_tokens: maxTokens,
+    system: systemPrompt,
+    messages: messages,
+  });
+
+  let fullText = "";
+  for await (const event of stream) {
+    if (
+      event.type === "content_block_delta" &&
+      event.delta.type === "text_delta"
+    ) {
+      const chunk = event.delta.text;
+      fullText += chunk;
+      yield chunk;
+    }
+  }
+
+  const finalMessage = await stream.finalMessage();
+
+  if (userId) {
+    try {
+      await recordUsage(
+        userId,
+        finalMessage.usage?.input_tokens || 0,
+        finalMessage.usage?.output_tokens || 0
+      );
+    } catch (err) {
+      logger.error({ err, userId }, "recordUsage failed");
+    }
+  }
+
+  return fullText;
+}
