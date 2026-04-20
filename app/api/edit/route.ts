@@ -60,6 +60,9 @@ export async function POST(request: NextRequest) {
     }
 
     doc.currentText = modifiedText;
+    // Invalidate any prior risk analysis — it reflects the pre-edit text.
+    doc.riskLevel = "";
+    doc.riskFlags = [];
     await saveDocument(doc, auth.userId);
 
     return NextResponse.json({ modifiedText, changesSummary, documentId: doc.id });

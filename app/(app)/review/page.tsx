@@ -37,8 +37,8 @@ export default function ReviewPage() {
   return (
     <div className="animate-in space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">Documents</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+        <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-100">Documents</h1>
+        <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
           Upload, review, and manage your legal documents
         </p>
       </div>
@@ -47,7 +47,7 @@ export default function ReviewPage() {
 
       {documents.length > 0 ? (
         <div>
-          <h2 className="mb-3 text-lg font-semibold text-navy dark:text-zinc-100">
+          <h2 className="mb-3 text-lg font-semibold text-ink-900 dark:text-ink-100">
             All Documents
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { X, Loader2, ArrowRight, Search } from "lucide-react";
 import { BuiltInTemplate } from "@/lib/built-in-templates";
+import { consumeGenerateStream, readErrorMessage } from "@/lib/sse-consumer";
 
 interface BuiltInQuickUseModalProps {
   template: BuiltInTemplate;
@@ -49,12 +50,11 @@ export default function BuiltInQuickUseModal({ template, onClose }: BuiltInQuick
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Generation failed");
+        throw new Error(await readErrorMessage(res, "Generation failed"));
       }
 
-      const data = await res.json();
-      router.push(`/review/${data.document.id}`);
+      const doc = await consumeGenerateStream(res);
+      router.push(`/review/${doc.id}`);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Generation failed");
     } finally {
@@ -67,20 +67,20 @@ export default function BuiltInQuickUseModal({ template, onClose }: BuiltInQuick
       <div className="fixed inset-0 z-50 bg-black/40" onClick={onClose} />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
-          className="w-full max-w-lg rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl"
+          className="w-full max-w-lg rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 shadow-xl"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800 px-5 py-4">
+          <div className="flex items-center justify-between border-b border-ink-200 dark:border-ink-800 px-5 py-4">
             <div>
-              <h3 className="text-base font-semibold text-navy dark:text-zinc-100">
+              <h3 className="text-base font-semibold text-ink-900 dark:text-ink-100">
                 {template.title}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">{template.category} — Built-in Template</p>
+              <p className="text-xs text-ink-500 dark:text-ink-400">{template.category} — Built-in Template</p>
             </div>
             <button
               onClick={onClose}
               aria-label="Close"
-              className="rounded-lg p-1.5 text-slate-400 dark:text-zinc-500 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
+              className="rounded-lg p-1.5 text-ink-400 dark:text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-ink-900 dark:hover:text-ink-100"
             >
               <X className="h-4 w-4" />
             </button>
@@ -94,27 +94,27 @@ export default function BuiltInQuickUseModal({ template, onClose }: BuiltInQuick
                 </p>
               </div>
               <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                <p className="text-xs text-ink-500 dark:text-ink-400">
                   {filledCount} of {template.variables.length} filled
                 </p>
                 {template.variables.length > 10 && (
                   <div className="relative">
-                    <Search className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
+                    <Search className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-ink-400 dark:text-ink-500" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search fields..."
-                      className="w-44 rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 py-1 pl-7 pr-2 text-xs text-navy dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus:border-accent focus:outline-none"
+                      className="w-44 rounded-md border border-ink-300 dark:border-ink-700 bg-white dark:bg-ink-900 py-1 pl-7 pr-2 text-xs text-ink-900 dark:text-ink-100 placeholder:text-ink-400 dark:placeholder:text-ink-600 focus:border-oxblood-700 focus:outline-none"
                     />
                   </div>
                 )}
               </div>
               {filteredSchema.map((field) => (
                 <div key={field.key}>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                  <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
                     {field.label}
-                    <span className="ml-1 font-normal text-slate-400 dark:text-zinc-500">(optional)</span>
+                    <span className="ml-1 font-normal text-ink-400 dark:text-ink-500">(optional)</span>
                   </label>
                   <input
                     type={field.type === "date" ? "date" : "text"}
@@ -123,28 +123,28 @@ export default function BuiltInQuickUseModal({ template, onClose }: BuiltInQuick
                       setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
                     }
                     placeholder={`Enter ${field.label.toLowerCase()}`}
-                    className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-navy dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                    className="w-full rounded-lg border border-ink-300 dark:border-ink-700 bg-white dark:bg-ink-900 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 placeholder:text-ink-400 dark:placeholder:text-ink-600 focus:border-oxblood-700 focus:outline-none focus:ring-1 focus:ring-oxblood-700"
                   />
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-stone-200 dark:border-zinc-800 px-5 py-4">
-            <p className="text-xs text-slate-400 dark:text-zinc-500">
+          <div className="flex items-center justify-between border-t border-ink-200 dark:border-ink-800 px-5 py-4">
+            <p className="text-xs text-ink-400 dark:text-ink-500">
               {filledCount === 0 ? "Generate blank template" : `${filledCount} field${filledCount !== 1 ? "s" : ""} filled`}
             </p>
             <div className="flex gap-2">
               <button
                 onClick={onClose}
-                className="rounded-lg px-4 py-2 text-sm text-slate-600 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800"
+                className="rounded-lg px-4 py-2 text-sm text-ink-600 dark:text-ink-300 hover:bg-ink-100 dark:hover:bg-ink-800"
               >
                 Cancel
               </button>
               <button
                 onClick={handleGenerate}
                 disabled={isGenerating}
-                className="flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent/90 disabled:opacity-50"
+                className="flex items-center gap-2 rounded-lg bg-oxblood-700 px-5 py-2 text-sm font-semibold text-white hover:bg-oxblood-700/90 disabled:opacity-50"
               >
                 {isGenerating ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

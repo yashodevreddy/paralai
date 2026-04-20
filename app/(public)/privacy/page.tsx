@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Scale, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { ParaLaiMark } from "@/components/brand/Logo";
 
 export const metadata = {
   title: "Privacy Policy",
@@ -19,24 +20,24 @@ export default function PrivacyPage() {
     <div className="mx-auto max-w-3xl px-6 py-16">
       <Link
         href="/"
-        className="mb-8 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+        className="mb-8 inline-flex items-center gap-2 text-sm text-ink-500 hover:text-ink-900 dark:text-ink-400 dark:hover:text-ink-100"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to home
       </Link>
 
       <div className="mb-10 flex items-center gap-3">
-        <Scale className="h-8 w-8 text-accent" />
-        <h1 className="text-3xl font-bold text-navy dark:text-zinc-100">Privacy Policy</h1>
+        <ParaLaiMark size={28} />
+        <h1 className="text-3xl font-bold text-ink-900 dark:text-ink-100">Privacy Policy</h1>
       </div>
 
-      <p className="mb-8 text-sm text-slate-500 dark:text-zinc-400">
+      <p className="mb-8 text-sm text-ink-500 dark:text-ink-400">
         Effective date: {EFFECTIVE_DATE}
       </p>
 
-      <div className="prose prose-slate dark:prose-invert max-w-none space-y-6 text-sm leading-relaxed text-slate-700 dark:text-zinc-300">
+      <div className="prose prose-slate dark:prose-invert max-w-none space-y-6 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">1. Who we are and our role under the DPDP Act</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">1. Who we are and our role under the DPDP Act</h2>
           <p>
             ParaLAI is operated by {COMPANY_NAME}, registered office at {COMPANY_ADDRESS}.
             Under India&apos;s Digital Personal Data Protection Act, 2023 (&quot;DPDP Act&quot;), we act
@@ -49,7 +50,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">2. Personal data we collect</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">2. Personal data we collect</h2>
           <p>From account holders, we collect:</p>
           <ul className="ml-6 list-disc space-y-1">
             <li>email address (used for sign-in and account recovery);</li>
@@ -70,7 +71,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">3. Why we process this data</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">3. Why we process this data</h2>
           <ul className="ml-6 list-disc space-y-1">
             <li><strong>To provide the Service</strong> — extracting, analysing, generating, editing, and exporting your documents.</li>
             <li><strong>To secure the Service</strong> — preventing abuse, enforcing rate limits, investigating incidents.</li>
@@ -84,7 +85,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">4. Sub-processors</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">4. Sub-processors</h2>
           <p>To deliver the Service we share your data with the following sub-processors:</p>
           <ul className="ml-6 list-disc space-y-1">
             <li>
@@ -109,7 +110,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">5. Data retention</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">5. Data retention</h2>
           <p>
             Documents, templates, and conversations are retained for as long as your account is
             active. When you delete an account or an individual document, the corresponding rows
@@ -120,7 +121,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">6. Your rights as a Data Principal</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">6. Your rights as a Data Principal</h2>
           <p>Under the DPDP Act you have the right to:</p>
           <ul className="ml-6 list-disc space-y-1">
             <li>access a summary of the personal data we process about you;</li>
@@ -132,7 +133,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">7. Security</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">7. Security</h2>
           <p>
             Personal data is encrypted in transit (TLS 1.2+) and at rest. Access to production
             systems is limited to authorised personnel and protected by multi-factor
@@ -143,7 +144,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">8. Children</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">8. Children</h2>
           <p>
             ParaLAI is intended for legal professionals and is not directed to anyone under 18.
             We do not knowingly collect personal data from children.
@@ -151,7 +152,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">9. Grievance Officer</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">9. Grievance Officer</h2>
           <p>
             In accordance with Rule 4 of the Information Technology (Intermediary Guidelines)
             Rules and Section 8(9) of the DPDP Act, our Grievance Officer is:
@@ -167,14 +168,14 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">10. Contact</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">10. Contact</h2>
           <p>
             For any other privacy-related questions, email {SUPPORT_EMAIL}.
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">11. Changes to this policy</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">11. Changes to this policy</h2>
           <p>
             We will notify account holders by email of any material changes to this policy at
             least 14 days before they take effect.

@@ -29,13 +29,15 @@ export function markdownToHtml(text: string): string {
         return `<h1 class="text-xl font-bold text-navy dark:text-zinc-100 mt-5 mb-2 text-center">${content}</h1>`;
       }
 
-      // ALL CAPS headings
+      // ALL CAPS headings — strip any stray ** that Claude sometimes wraps
+      // around the heading text so asterisks don't render literally.
       if (
         trimmed.length >= 4 &&
         trimmed === trimmed.toUpperCase() &&
         /[A-Z]{4}/.test(trimmed)
       ) {
-        return `<h2 class="text-base font-bold text-navy dark:text-zinc-100 mt-5 mb-2">${trimmed}</h2>`;
+        const content = processInlineBold(trimmed.replace(/\*\*/g, ""));
+        return `<h2 class="text-base font-bold text-navy dark:text-zinc-100 mt-5 mb-2">${content}</h2>`;
       }
 
       // Numbered clause headings like "1. PURPOSE"

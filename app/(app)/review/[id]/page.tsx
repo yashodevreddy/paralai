@@ -35,8 +35,8 @@ const riskChipConfig = {
     label: "High risk",
   },
   MEDIUM: {
-    bg: "bg-amber-100 dark:bg-amber-500/15",
-    text: "text-amber-700 dark:text-amber-300",
+    bg: "bg-oxblood-100 dark:bg-oxblood-500/15",
+    text: "text-oxblood-700 dark:text-oxblood-300",
     icon: Shield,
     label: "Medium risk",
   },
@@ -137,7 +137,11 @@ export default function ReviewDetailPage() {
   };
 
   const handleTextUpdate = (newText: string) => {
-    setDoc((prev) => (prev ? { ...prev, currentText: newText } : prev));
+    // Clear stale risk data — the prior analysis reflected the pre-edit text.
+    // User can re-run analysis explicitly via the Re-analyse button.
+    setDoc((prev) =>
+      prev ? { ...prev, currentText: newText, riskLevel: "", riskFlags: [] } : prev,
+    );
   };
 
   const handleSaveAsTemplate = async (title: string, category: string) => {
@@ -181,7 +185,7 @@ export default function ReviewDetailPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-accent" />
+        <Loader2 className="h-8 w-8 animate-spin text-oxblood-700" />
       </div>
     );
   }
@@ -189,13 +193,13 @@ export default function ReviewDetailPage() {
   if (!doc) {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-        <p className="text-lg font-semibold text-navy dark:text-zinc-100">Document not found</p>
-        <p className="mt-1 text-sm text-slate-400 dark:text-zinc-500">
+        <p className="text-lg font-semibold text-ink-900 dark:text-ink-100">Document not found</p>
+        <p className="mt-1 text-sm text-ink-400 dark:text-ink-500">
           This document may have been deleted or the link is invalid.
         </p>
         <button
           onClick={() => router.push("/review")}
-          className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/90"
+          className="mt-4 flex items-center gap-2 rounded-lg bg-oxblood-700 px-4 py-2 text-sm font-medium text-white hover:bg-oxblood-700/90"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Documents
@@ -217,30 +221,30 @@ export default function ReviewDetailPage() {
   return (
     <div className="flex flex-col">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-20 -mx-6 -mt-6 lg:-mx-10 bg-stone-50/95 dark:bg-zinc-950/95 backdrop-blur border-b border-stone-200 dark:border-zinc-800">
+      <div className="sticky top-0 z-20 -mx-6 -mt-6 lg:-mx-10 bg-ink-50/95 dark:bg-ink-950/95 backdrop-blur border-b border-ink-200 dark:border-ink-800">
         <div className="mx-auto max-w-6xl px-6 lg:px-10 pt-4 pb-2">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push("/review")}
-              className="rounded-lg p-2 text-slate-400 dark:text-zinc-500 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
+              className="rounded-lg p-2 text-ink-400 dark:text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-ink-900 dark:hover:text-ink-100"
               aria-label="Back to Documents"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="min-w-0 flex-1">
               <div className="group/title flex items-center gap-2">
-                <h1 className="truncate text-lg font-bold text-navy dark:text-zinc-100 sm:text-xl">
+                <h1 className="truncate text-lg font-bold text-ink-900 dark:text-ink-100 sm:text-xl">
                   {cleanDisplayName(doc.fileName)}
                 </h1>
                 <button
                   onClick={() => setShowRenameModal(true)}
-                  className="rounded p-1 text-slate-300 dark:text-zinc-600 transition-colors group-hover/title:text-slate-400 dark:group-hover/title:text-zinc-500 hover:!text-navy dark:hover:!text-zinc-100"
+                  className="rounded p-1 text-ink-300 dark:text-ink-600 transition-colors group-hover/title:text-ink-400 dark:group-hover/title:text-ink-500 hover:!text-ink-900 dark:hover:!text-ink-100"
                   aria-label="Rename document"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+              <p className="truncate text-xs text-ink-500 dark:text-ink-400">
                 {cleanDisplayName(doc.documentType)}
               </p>
             </div>
@@ -248,7 +252,7 @@ export default function ReviewDetailPage() {
             {/* Right-side actions */}
             <div className="flex items-center gap-2">
               {analysing ? (
-                <span className="inline-flex items-center gap-2 rounded-full bg-stone-100 dark:bg-zinc-800 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-2 rounded-full bg-ink-100 dark:bg-ink-800 px-3 py-1.5 text-xs font-medium text-ink-600 dark:text-ink-300">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Analysing
                 </span>
@@ -263,7 +267,7 @@ export default function ReviewDetailPage() {
               ) : (
                 <button
                   onClick={runAnalysis}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-ink-300 dark:border-ink-700 px-3 py-1.5 text-xs font-medium text-ink-600 dark:text-ink-300 hover:bg-ink-100 dark:hover:bg-ink-800"
                 >
                   <SearchCheck className="h-3.5 w-3.5" />
                   Analyse risks
@@ -274,22 +278,22 @@ export default function ReviewDetailPage() {
               <div ref={moreMenuRef} className="relative">
                 <button
                   onClick={() => setShowMoreMenu((v) => !v)}
-                  className="rounded-lg p-2 text-slate-500 dark:text-zinc-400 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
+                  className="rounded-lg p-2 text-ink-500 dark:text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-ink-900 dark:hover:text-ink-100"
                   aria-label="More actions"
                 >
                   <MoreHorizontal className="h-5 w-5" />
                 </button>
                 {showMoreMenu && (
-                  <div className="absolute right-0 top-full mt-1 w-56 overflow-hidden rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg">
+                  <div className="absolute right-0 top-full mt-1 w-56 overflow-hidden rounded-lg border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 shadow-lg">
                     {!riskChip && !analysing && (
                       <button
                         onClick={() => {
                           setShowMoreMenu(false);
                           runAnalysis();
                         }}
-                        className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-slate-700 dark:text-zinc-200 hover:bg-stone-50 dark:hover:bg-zinc-800 sm:hidden"
+                        className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-ink-700 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-800 sm:hidden"
                       >
-                        <SearchCheck className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
+                        <SearchCheck className="h-4 w-4 text-ink-400 dark:text-ink-500" />
                         Analyse risks
                       </button>
                     )}
@@ -298,9 +302,9 @@ export default function ReviewDetailPage() {
                         setShowMoreMenu(false);
                         setShowSaveTemplateModal(true);
                       }}
-                      className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-slate-700 dark:text-zinc-200 hover:bg-stone-50 dark:hover:bg-zinc-800"
+                      className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-ink-700 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-800"
                     >
-                      <Save className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
+                      <Save className="h-4 w-4 text-ink-400 dark:text-ink-500" />
                       Save as template
                     </button>
                     {doc.filePath && (
@@ -309,9 +313,9 @@ export default function ReviewDetailPage() {
                           setShowMoreMenu(false);
                           handleGenerateOurVersion();
                         }}
-                        className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-slate-700 dark:text-zinc-200 hover:bg-stone-50 dark:hover:bg-zinc-800"
+                        className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-ink-700 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-800"
                       >
-                        <Wand2 className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
+                        <Wand2 className="h-4 w-4 text-ink-400 dark:text-ink-500" />
                         Generate our version
                       </button>
                     )}
@@ -332,19 +336,19 @@ export default function ReviewDetailPage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`relative flex items-center gap-2 rounded-t-lg px-4 py-2.5 text-sm font-medium transition-colors ${
                     isActive
-                      ? "text-accent dark:text-amber-400"
-                      : "text-slate-500 dark:text-zinc-400 hover:text-navy dark:hover:text-zinc-100"
+                      ? "text-oxblood-700 dark:text-oxblood-400"
+                      : "text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-ink-100"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
                   {tab.label}
                   {tab.id === "review" && tab.badge !== undefined && tab.badge > 0 && (
-                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent/15 dark:bg-amber-500/20 px-1 text-[10px] font-semibold text-accent dark:text-amber-400">
+                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-oxblood-700/15 dark:bg-oxblood-500/20 px-1 text-[10px] font-semibold text-oxblood-700 dark:text-oxblood-400">
                       {tab.badge}
                     </span>
                   )}
                   {isActive && (
-                    <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent dark:bg-amber-400" />
+                    <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-oxblood-700 dark:bg-oxblood-400" />
                   )}
                 </button>
               );

@@ -65,7 +65,7 @@ export default function DeleteAccountModal({
       <div className="absolute inset-0 bg-black/50" />
 
       <div
-        className="relative z-10 w-full max-w-md bg-white dark:bg-zinc-900 px-6 py-5 shadow-xl"
+        className="relative z-10 w-full max-w-md bg-white dark:bg-ink-900 px-6 py-5 shadow-xl"
         style={{ borderRadius: "3px" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -74,18 +74,18 @@ export default function DeleteAccountModal({
             <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
           </div>
           <div>
-            <h2 className="text-base font-semibold tracking-tight text-navy dark:text-zinc-100">
+            <h2 className="text-base font-semibold tracking-tight text-ink-900 dark:text-ink-100">
               Delete your account
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+            <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">
               This permanently deletes your account, all your documents,
               templates, and chat history. <strong>This cannot be undone.</strong>
             </p>
           </div>
         </div>
 
-        <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-400">
-          Type <span className="font-mono text-navy dark:text-zinc-200">{userEmail}</span> to confirm
+        <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-400">
+          Type <span className="font-mono text-ink-900 dark:text-ink-200">{userEmail}</span> to confirm
         </label>
         <input
           ref={inputRef}
@@ -94,7 +94,7 @@ export default function DeleteAccountModal({
           onChange={(e) => setConfirmEmail(e.target.value)}
           disabled={isDeleting}
           placeholder={userEmail}
-          className="w-full border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-navy dark:text-zinc-100 outline-none transition-colors focus:border-red-500 disabled:opacity-50"
+          className="w-full border border-ink-300 dark:border-ink-700 bg-white dark:bg-ink-900 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 outline-none transition-colors focus:border-red-500 disabled:opacity-50"
           style={{ borderRadius: "2px" }}
         />
 
@@ -106,7 +106,7 @@ export default function DeleteAccountModal({
           <button
             onClick={onClose}
             disabled={isDeleting}
-            className="px-4 py-1.5 text-sm text-slate-500 dark:text-zinc-400 transition-colors hover:text-slate-700 dark:hover:text-zinc-200 disabled:opacity-50"
+            className="px-4 py-1.5 text-sm text-ink-500 dark:text-ink-400 transition-colors hover:text-ink-700 dark:hover:text-ink-200 disabled:opacity-50"
           >
             Cancel
           </button>
