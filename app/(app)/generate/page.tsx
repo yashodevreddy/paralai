@@ -3,29 +3,13 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FileText, PenTool, Loader2, ArrowRight, Send, Wand2, X } from "lucide-react";
-import { Template, ExtractedContext, Document } from "@/lib/types";
+import { Template, ExtractedContext } from "@/lib/types";
 import { stripMarkdown } from "@/lib/markdown";
+import { consumeGenerateStream, readErrorMessage } from "@/lib/sse-consumer";
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
-}
-
-// Surface the actual server message when a response isn't JSON — e.g. Vercel's
-// "An error occurred..." text page on function timeouts — instead of leaking a
-// JSON.parse SyntaxError to the user.
-async function readErrorMessage(res: Response, fallback: string): Promise<string> {
-  const text = await res.text();
-  try {
-    const data = JSON.parse(text);
-    if (data?.error) return data.error;
-  } catch {
-    // fall through
-  }
-  if (res.status === 504 || /timeout/i.test(text)) {
-    return "The server took too long to respond. Try a shorter document or try again.";
-  }
-  return fallback;
 }
 
 function GenerateContent() {
@@ -208,52 +192,10 @@ function GenerateContent() {
         throw new Error(await readErrorMessage(res, "Generation failed"));
       }
 
-      if (!res.body) {
-        throw new Error("No response body");
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let doneDoc: Document | null = null;
-      let errorMsg: string | null = null;
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        // SSE events are separated by blank lines.
-        const parts = buffer.split("\n\n");
-        buffer = parts.pop() ?? "";
-        for (const part of parts) {
-          const line = part.split("\n").find((l) => l.startsWith("data: "));
-          if (!line) continue;
-          const payload = line.slice(6);
-          try {
-            const evt = JSON.parse(payload) as
-              | { type: "delta"; text: string }
-              | { type: "done"; document: Document }
-              | { type: "error"; error: string; status?: number };
-            if (evt.type === "delta") {
-              setStreamedText((prev) => prev + evt.text);
-            } else if (evt.type === "done") {
-              doneDoc = evt.document;
-            } else if (evt.type === "error") {
-              errorMsg = evt.error;
-            }
-          } catch {
-            // skip malformed event
-          }
-        }
-      }
-
-      if (errorMsg) throw new Error(errorMsg);
-      if (doneDoc) {
-        router.push(`/review/${doneDoc.id}`);
-        return;
-      }
-      throw new Error("Stream ended without a document");
+      const doc = await consumeGenerateStream(res, (text) => {
+        setStreamedText((prev) => prev + text);
+      });
+      router.push(`/review/${doc.id}`);
     } catch (err) {
       if ((err as Error)?.name === "AbortError") {
         // User cancelled — no alert.
@@ -301,7 +243,7 @@ function GenerateContent() {
               lineHeight: "1.7",
             }}
           >
-            {streamedText || (
+            {streamedText ? stripMarkdown(streamedText) : (
               <span className="text-ink-400 dark:text-ink-500 italic">
                 Waiting for first token…
               </span>

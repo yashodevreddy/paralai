@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { X, Loader2, ArrowRight, Search } from "lucide-react";
 import { Template } from "@/lib/types";
 import { cleanDisplayName } from "@/lib/clean-name";
+import { consumeGenerateStream, readErrorMessage } from "@/lib/sse-consumer";
 
 interface TemplateQuickUseModalProps {
   template: Template;
@@ -48,12 +49,11 @@ export default function TemplateQuickUseModal({ template, onClose }: TemplateQui
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Generation failed");
+        throw new Error(await readErrorMessage(res, "Generation failed"));
       }
 
-      const data = await res.json();
-      router.push(`/review/${data.document.id}`);
+      const doc = await consumeGenerateStream(res);
+      router.push(`/review/${doc.id}`);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Generation failed");
     } finally {
