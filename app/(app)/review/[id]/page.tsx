@@ -137,7 +137,11 @@ export default function ReviewDetailPage() {
   };
 
   const handleTextUpdate = (newText: string) => {
-    setDoc((prev) => (prev ? { ...prev, currentText: newText } : prev));
+    // Clear stale risk data — the prior analysis reflected the pre-edit text.
+    // User can re-run analysis explicitly via the Re-analyse button.
+    setDoc((prev) =>
+      prev ? { ...prev, currentText: newText, riskLevel: "", riskFlags: [] } : prev,
+    );
   };
 
   const handleSaveAsTemplate = async (title: string, category: string) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldAlert, ShieldCheck, Shield, Loader2 } from "lucide-react";
+import { ShieldAlert, ShieldCheck, Shield, Loader2, RefreshCw } from "lucide-react";
 import { RiskFlag } from "@/lib/types";
 
 interface RiskSummaryProps {
@@ -123,9 +123,20 @@ export default function RiskSummary({
 
   return (
     <div className="animate-in rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-6 shadow-card">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="text-lg font-semibold text-ink-900 dark:text-ink-100">Risk Analysis</h3>
-        <RiskPills flags={riskFlags} />
+        <div className="flex items-center gap-3">
+          <RiskPills flags={riskFlags} />
+          {onAnalyse && (
+            <button
+              onClick={onAnalyse}
+              className="btn-press flex items-center gap-1.5 rounded-lg border border-ink-300 dark:border-ink-700 px-3 py-1.5 text-xs font-medium text-ink-600 dark:text-ink-300 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-ink-900 dark:hover:text-ink-100"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Re-analyse
+            </button>
+          )}
+        </div>
       </div>
 
       <div className={`mb-5 flex items-center gap-4 rounded-xl border p-4 ${config.bg} ${config.border}`}>
