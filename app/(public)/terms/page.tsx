@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Scale, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { ParaLaiMark } from "@/components/brand/Logo";
 
 export const metadata = {
   title: "Terms of Service",
@@ -16,24 +17,24 @@ export default function TermsPage() {
     <div className="mx-auto max-w-3xl px-6 py-16">
       <Link
         href="/"
-        className="mb-8 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+        className="mb-8 inline-flex items-center gap-2 text-sm text-ink-500 hover:text-ink-900 dark:text-ink-400 dark:hover:text-ink-100"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to home
       </Link>
 
       <div className="mb-10 flex items-center gap-3">
-        <Scale className="h-8 w-8 text-accent" />
-        <h1 className="text-3xl font-bold text-navy dark:text-zinc-100">Terms of Service</h1>
+        <ParaLaiMark size={28} />
+        <h1 className="text-3xl font-bold text-ink-900 dark:text-ink-100">Terms of Service</h1>
       </div>
 
-      <p className="mb-8 text-sm text-slate-500 dark:text-zinc-400">
+      <p className="mb-8 text-sm text-ink-500 dark:text-ink-400">
         Effective date: {EFFECTIVE_DATE}
       </p>
 
-      <div className="prose prose-slate dark:prose-invert max-w-none space-y-6 text-sm leading-relaxed text-slate-700 dark:text-zinc-300">
+      <div className="prose prose-slate dark:prose-invert max-w-none space-y-6 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">1. Who we are</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">1. Who we are</h2>
           <p>
             ParaLAI (&quot;ParaLAI&quot;, &quot;we&quot;, &quot;us&quot;) is operated by {COMPANY_NAME},
             a company registered in India with its registered office at {COMPANY_ADDRESS}.
@@ -43,7 +44,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">2. What ParaLAI is — and is not</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">2. What ParaLAI is — and is not</h2>
           <p>
             ParaLAI is a software tool that helps legal professionals draft, review, and analyse
             documents using artificial intelligence. ParaLAI is <strong>not a law firm</strong> and
@@ -54,7 +55,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">3. Eligibility</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">3. Eligibility</h2>
           <p>
             You must be at least 18 years old, legally capable of entering into a contract under
             the Indian Contract Act 1872, and using the Service in a professional capacity (as a
@@ -63,7 +64,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">4. Your account</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">4. Your account</h2>
           <p>
             You are responsible for keeping your login credentials confidential and for all
             activity that occurs under your account. Notify us at {SUPPORT_EMAIL} if you suspect
@@ -74,7 +75,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">5. Acceptable use</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">5. Acceptable use</h2>
           <p>You agree not to:</p>
           <ul className="ml-6 list-disc space-y-1">
             <li>upload material you do not have the right to upload, including documents subject to attorney-client privilege you are not authorised to share with a vendor;</li>
@@ -86,7 +87,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">6. Fees and billing</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">6. Fees and billing</h2>
           <p>
             [TBD: pricing model — currently free during private beta. Insert subscription fees,
             billing cycle, refund policy, and applicable GST handling once paid plans launch.]
@@ -94,7 +95,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">7. Intellectual property</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">7. Intellectual property</h2>
           <p>
             You retain all rights in the documents you upload (&quot;Customer Content&quot;) and in
             documents generated through the Service for you. You grant ParaLAI a limited licence
@@ -105,11 +106,11 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">8. Data and confidentiality</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">8. Data and confidentiality</h2>
           <p>
             We treat Customer Content as confidential. Our data handling practices, including the
             sub-processors we use to generate AI outputs, are described in our{" "}
-            <Link href="/privacy" className="text-accent hover:underline">
+            <Link href="/privacy" className="text-oxblood-700 hover:underline">
               Privacy Policy
             </Link>
             .
@@ -117,7 +118,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">9. Disclaimer of warranties</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">9. Disclaimer of warranties</h2>
           <p>
             The Service is provided on an &quot;as-is&quot; and &quot;as-available&quot; basis. AI outputs
             may contain factual errors, hallucinated case citations, or legally incorrect
@@ -127,7 +128,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">10. Limitation of liability</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">10. Limitation of liability</h2>
           <p>
             To the maximum extent permitted by Indian law, ParaLAI&apos;s total liability for any
             claim arising out of or relating to the Service is limited to the fees you have paid
@@ -138,7 +139,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">11. Termination</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">11. Termination</h2>
           <p>
             You may stop using the Service and delete your account at any time. We may suspend or
             terminate your account if you breach these Terms or if we are required to do so by
@@ -148,7 +149,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">12. Governing law and disputes</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">12. Governing law and disputes</h2>
           <p>
             These Terms are governed by the laws of India. Any dispute arising out of or in
             connection with these Terms is subject to the exclusive jurisdiction of the courts of
@@ -158,7 +159,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">13. Changes to these Terms</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">13. Changes to these Terms</h2>
           <p>
             We may update these Terms from time to time. Material changes will be notified by
             email at least 14 days before they take effect. Continued use of the Service after
@@ -167,7 +168,7 @@ export default function TermsPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">14. Contact</h2>
+          <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">14. Contact</h2>
           <p>
             Questions about these Terms? Email {SUPPORT_EMAIL}.
           </p>

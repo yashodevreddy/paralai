@@ -13,24 +13,18 @@ const modules = [
     description: "Upload, review, and manage your legal documents with AI-powered risk assessment",
     icon: FileSearch,
     href: "/review",
-    color: "bg-blue-50 text-blue-600",
-    accent: "bg-blue-500",
   },
   {
     title: "Template Library",
     description: "Manage reusable document templates with auto-detected variables",
     icon: Library,
     href: "/templates",
-    color: "bg-purple-50 text-purple-600",
-    accent: "bg-purple-500",
   },
   {
     title: "Generate Document",
     description: "Create legal documents from templates or plain English descriptions",
     icon: FilePlus,
     href: "/generate",
-    color: "bg-amber-50 text-amber-600",
-    accent: "bg-amber-500",
   },
 ];
 
@@ -86,33 +80,33 @@ export default function Dashboard() {
     <div className="animate-in space-y-6">
       {/* Welcome */}
       <div>
-        <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">
+        <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-100">
           {getGreeting()}, {userProfile?.name || "Counsellor"}
         </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">{today}</p>
+        <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">{today}</p>
       </div>
 
       {/* Getting Started — new users */}
       {isNewUser && (
-        <div className="rounded-2xl border border-accent/20 dark:border-amber-500/30 bg-gradient-to-r from-accent-light/50 to-white dark:from-amber-500/10 dark:to-zinc-900 p-6 shadow-card">
+        <div className="rounded-r-4 border border-oxblood-700/20 dark:border-oxblood-500/30 bg-gradient-to-r from-oxblood-50/50 to-white dark:from-oxblood-500/10 dark:to-ink-900 p-6 shadow-card">
           <div className="flex items-start gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 dark:bg-amber-500/15">
-              <Sparkles className="h-5 w-5 text-accent dark:text-amber-400" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-oxblood-700/10 dark:bg-oxblood-500/15">
+              <Sparkles className="h-5 w-5 text-oxblood-700 dark:text-oxblood-400" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">Welcome to ParaLAI</h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-zinc-300">Get started in three simple steps:</p>
-              <ol className="mt-3 space-y-2 text-sm text-slate-600 dark:text-zinc-300">
+              <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">Welcome to ParaLAI</h2>
+              <p className="mt-1 text-sm text-ink-600 dark:text-ink-300">Get started in three simple steps:</p>
+              <ol className="mt-3 space-y-2 text-sm text-ink-600 dark:text-ink-300">
                 <li className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">1</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-oxblood-700 text-xs font-bold text-white">1</span>
                   <span><strong>Upload a document</strong> to the Documents module for AI risk analysis</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">2</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-oxblood-700 text-xs font-bold text-white">2</span>
                   <span><strong>Save templates</strong> of your standard documents for quick reuse</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">3</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-oxblood-700 text-xs font-bold text-white">3</span>
                   <span><strong>Generate new documents</strong> from plain English descriptions</span>
                 </li>
               </ol>
@@ -124,37 +118,31 @@ export default function Dashboard() {
       {/* Stats */}
       {!isNewUser && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="flex items-center gap-4 rounded-2xl border border-stone-200 dark:border-zinc-800 bg-gradient-to-br from-blue-50/50 to-white dark:from-blue-500/10 dark:to-zinc-900 p-5 shadow-card">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400">
-              <FileText className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-navy dark:text-zinc-100">{documents.length}</p>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">Documents</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4 rounded-2xl border border-stone-200 dark:border-zinc-800 bg-gradient-to-br from-purple-50/50 to-white dark:from-purple-500/10 dark:to-zinc-900 p-5 shadow-card">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400">
-              <FolderOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-navy dark:text-zinc-100">{templates.length}</p>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">Templates</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4 rounded-2xl border border-stone-200 dark:border-zinc-800 bg-gradient-to-br from-amber-50/50 to-white dark:from-amber-500/10 dark:to-zinc-900 p-5 shadow-card">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400">
-              <Clock className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-navy dark:text-zinc-100">
-                {documents.length > 0
+          {[
+            { icon: FileText, label: "Documents", value: documents.length },
+            { icon: FolderOpen, label: "Templates", value: templates.length },
+            {
+              icon: Clock,
+              label: "Last Activity",
+              value:
+                documents.length > 0
                   ? new Date(documents[0].createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric" })
-                  : "---"}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">Last Activity</p>
+                  : "---",
+            },
+          ].map(({ icon: Icon, label, value }) => (
+            <div
+              key={label}
+              className="flex items-center gap-4 rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-5 shadow-sh-1"
+            >
+              <div className="flex h-11 w-11 items-center justify-center rounded-r-3 bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-200">
+                <Icon className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-ink-900 dark:text-ink-100">{value}</p>
+                <p className="text-xs text-ink-500 dark:text-ink-400">{label}</p>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       )}
 
@@ -162,12 +150,12 @@ export default function Dashboard() {
       {loading && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-card">
+            <div key={i} className="rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-5 shadow-sh-1">
               <div className="flex items-center gap-4">
-                <div className="h-11 w-11 animate-pulse rounded-xl bg-stone-100 dark:bg-zinc-800" />
+                <div className="h-11 w-11 animate-pulse rounded-r-3 bg-ink-100 dark:bg-ink-800" />
                 <div className="space-y-2">
-                  <div className="h-6 w-12 animate-pulse rounded bg-stone-100 dark:bg-zinc-800" />
-                  <div className="h-3 w-16 animate-pulse rounded bg-stone-100 dark:bg-zinc-800" />
+                  <div className="h-6 w-12 animate-pulse rounded bg-ink-100 dark:bg-ink-800" />
+                  <div className="h-3 w-16 animate-pulse rounded bg-ink-100 dark:bg-ink-800" />
                 </div>
               </div>
             </div>
@@ -181,27 +169,17 @@ export default function Dashboard() {
           const Icon = mod.icon;
           return (
             <Link key={mod.href} href={mod.href}>
-              <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-card transition-all duration-200 hover:shadow-card-hover hover:border-stone-300 dark:hover:border-zinc-700"
-                style={{ transform: "translateY(0)", transition: "transform 0.2s, box-shadow 0.2s" }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(0)"; }}
-              >
-                {/* Top accent bar */}
-                <div className={`h-1 ${mod.accent}`} />
-                <div className="flex flex-1 flex-col p-6">
-                  <div
-                    className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${mod.color}`}
-                  >
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-navy dark:text-zinc-100">{mod.title}</h3>
-                  <p className="mt-1 flex-1 text-sm text-slate-500 dark:text-zinc-400">
-                    {mod.description}
-                  </p>
-                  <div className="mt-4 flex items-center gap-1 text-sm font-semibold text-accent dark:text-amber-400">
-                    Get started
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </div>
+              <div className="group flex h-full flex-col rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-6 shadow-sh-1 transition-all duration-200 hover:border-oxblood-700/40 hover:shadow-sh-3 dark:hover:border-oxblood-500/40">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-r-3 bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-200">
+                  <Icon className="h-6 w-6" />
+                </div>
+                <h3 className="text-lg font-semibold text-ink-900 dark:text-ink-100">{mod.title}</h3>
+                <p className="mt-1 flex-1 text-sm text-ink-500 dark:text-ink-400">
+                  {mod.description}
+                </p>
+                <div className="mt-4 flex items-center gap-1 text-sm font-semibold text-oxblood-700 dark:text-oxblood-400">
+                  Get started
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </div>
             </Link>
@@ -213,10 +191,10 @@ export default function Dashboard() {
       {documents.length > 0 && (
         <div>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-navy dark:text-zinc-100">Recent Documents</h2>
+            <h2 className="text-lg font-semibold text-ink-900 dark:text-ink-100">Recent Documents</h2>
             <Link
               href="/review"
-              className="text-sm font-medium text-accent dark:text-amber-400 hover:underline"
+              className="text-sm font-medium text-oxblood-700 dark:text-oxblood-400 hover:underline"
             >
               View all
             </Link>

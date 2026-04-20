@@ -63,11 +63,11 @@ export default function RenameModal({
 
       {/* Modal */}
       <div
-        className="relative z-10 w-full max-w-md bg-white dark:bg-zinc-900 px-6 py-5 shadow-xl"
+        className="relative z-10 w-full max-w-md bg-white dark:bg-ink-900 px-6 py-5 shadow-xl"
         style={{ borderRadius: "3px" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-4 text-base font-semibold tracking-tight text-navy dark:text-zinc-100">
+        <h2 className="mb-4 text-base font-semibold tracking-tight text-ink-900 dark:text-ink-100">
           Rename
         </h2>
 
@@ -77,7 +77,7 @@ export default function RenameModal({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
-          className="w-full border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-navy dark:text-zinc-100 outline-none transition-colors focus:border-slate-500"
+          className="w-full border border-ink-300 dark:border-ink-700 bg-white dark:bg-ink-900 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 outline-none transition-colors focus:border-ink-500"
           style={{
             borderRadius: "2px",
             fontFamily:
@@ -88,7 +88,7 @@ export default function RenameModal({
         <div className="mt-4 flex items-center justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-sm text-slate-500 dark:text-zinc-400 transition-colors hover:text-slate-700 dark:hover:text-zinc-200"
+            className="px-4 py-1.5 text-sm text-ink-500 dark:text-ink-400 transition-colors hover:text-ink-700 dark:hover:text-ink-200"
           >
             Cancel
           </button>

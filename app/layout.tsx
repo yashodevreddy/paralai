@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
-const inter = Inter({ subsets: ["latin"] });
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://paralai.in"),
@@ -27,7 +32,7 @@ export const metadata: Metadata = {
     description: "Draft legal documents in minutes. AI-powered review, generation, and editing grounded in Indian law.",
   },
   other: {
-    "theme-color": "#d97706",
+    "theme-color": "#6B1D1D",
   },
 };
 
@@ -37,8 +42,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.className} min-h-screen bg-stone-50 dark:bg-zinc-950`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${GeistSans.variable} ${jetbrainsMono.variable}`}
+      style={{ "--font-body": "var(--font-geist-sans)" } as React.CSSProperties}
+    >
+      <body className="min-h-screen antialiased">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

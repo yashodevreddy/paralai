@@ -17,7 +17,7 @@ const categoryColors: Record<string, { badge: string; tint: string }> = {
   "Lease Agreement": { badge: "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300", tint: "bg-teal-50/40 dark:bg-teal-500/5" },
 };
 
-const defaultColors = { badge: "bg-stone-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300", tint: "bg-stone-50/40 dark:bg-zinc-800/20" };
+const defaultColors = { badge: "bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300", tint: "bg-ink-50/40 dark:bg-ink-800/20" };
 
 export default function BuiltInTemplateCard({
   template,
@@ -29,21 +29,21 @@ export default function BuiltInTemplateCard({
 
   return (
     <div
-      className={`group relative overflow-hidden rounded-2xl border border-stone-200 ${colors.tint} bg-white shadow-card transition-all duration-200 hover:shadow-card-hover hover:border-stone-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700`}
+      className={`group relative overflow-hidden rounded-r-4 border border-ink-200 ${colors.tint} bg-white shadow-card transition-all duration-200 hover:shadow-card-hover hover:border-ink-300 dark:border-ink-800 dark:bg-ink-900 dark:hover:border-ink-700`}
       style={{ transform: "translateY(0)", transition: "transform 0.2s, box-shadow 0.2s, border-color 0.2s" }}
       onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)"; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(0)"; }}
     >
       <div className="p-4">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-light dark:bg-amber-500/15">
-            <FileCode className="h-4 w-4 text-accent dark:text-amber-400" />
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-oxblood-50 dark:bg-oxblood-500/15">
+            <FileCode className="h-4 w-4 text-oxblood-700 dark:text-oxblood-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-navy dark:text-zinc-100">
+            <p className="text-sm font-medium text-ink-900 dark:text-ink-100">
               {template.title}
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400 line-clamp-2">
+            <p className="mt-1 text-xs text-ink-500 dark:text-ink-400 line-clamp-2">
               {template.description}
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -51,7 +51,7 @@ export default function BuiltInTemplateCard({
                 <Tag className="h-3 w-3" />
                 {template.category}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2.5 py-0.5 text-xs font-medium text-ink-600 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-300">
                 <Variable className="h-3 w-3" />
                 {template.variables.length} var{template.variables.length !== 1 ? "s" : ""}
               </span>
@@ -67,7 +67,7 @@ export default function BuiltInTemplateCard({
       <div className="flex gap-2 px-4 pb-4">
         <button
           onClick={onQuickUse}
-          className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent-light/40 py-1.5 text-xs font-semibold text-accent transition-all hover:bg-accent hover:text-white dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500 dark:hover:text-zinc-950"
+          className="btn-press flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-oxblood-700/30 bg-oxblood-50/40 py-1.5 text-xs font-semibold text-oxblood-700 transition-all hover:bg-oxblood-700 hover:text-white dark:border-oxblood-500/30 dark:bg-oxblood-500/10 dark:text-oxblood-400 dark:hover:bg-oxblood-500 dark:hover:text-ink-950"
         >
           Use Template
           <ArrowRight className="h-3 w-3" />
@@ -75,7 +75,7 @@ export default function BuiltInTemplateCard({
         <button
           onClick={onCustomize}
           disabled={isForking}
-          className="btn-press flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-all hover:bg-stone-50 hover:text-navy dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-100 disabled:opacity-50"
+          className="btn-press flex items-center gap-1.5 rounded-lg border border-ink-300 bg-white px-3 py-1.5 text-xs font-medium text-ink-600 transition-all hover:bg-ink-50 hover:text-ink-900 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-300 dark:hover:bg-ink-700 dark:hover:text-ink-100 disabled:opacity-50"
         >
           <Copy className="h-3 w-3" />
           {isForking ? "Copying..." : "Customize"}

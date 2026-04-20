@@ -146,8 +146,8 @@ export default function TemplatesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">Template Library</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+          <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-100">Template Library</h1>
+          <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
             {activeTab === "my"
               ? `${templates.length} template${templates.length !== 1 ? "s" : ""} in your library`
               : `${BUILT_IN_TEMPLATES.length} built-in template${BUILT_IN_TEMPLATES.length !== 1 ? "s" : ""} available`}
@@ -156,7 +156,7 @@ export default function TemplatesPage() {
         {activeTab === "my" && (
           <button
             onClick={() => setShowUpload(!showUpload)}
-            className="btn-press flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-amber-600"
+            className="btn-press flex items-center gap-2 rounded-lg bg-oxblood-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-oxblood-600"
           >
             <Upload className="h-4 w-4" />
             Upload
@@ -165,13 +165,13 @@ export default function TemplatesPage() {
       </div>
 
       {/* Tab Toggle */}
-      <div className="flex rounded-xl border border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900/50 p-1">
+      <div className="flex rounded-xl border border-ink-200 dark:border-ink-800 bg-ink-50 dark:bg-ink-900/50 p-1">
         <button
           onClick={() => setActiveTab("my")}
           className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
             activeTab === "my"
-              ? "bg-white dark:bg-zinc-800 text-navy dark:text-zinc-100 shadow-sm"
-              : "text-slate-500 dark:text-zinc-400 hover:text-navy dark:hover:text-zinc-200"
+              ? "bg-white dark:bg-ink-800 text-ink-900 dark:text-ink-100 shadow-sm"
+              : "text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-ink-200"
           }`}
         >
           <Library className="h-4 w-4" />
@@ -179,8 +179,8 @@ export default function TemplatesPage() {
           {templates.length > 0 && (
             <span className={`rounded-full px-2 py-0.5 text-xs ${
               activeTab === "my"
-                ? "bg-accent/10 text-accent dark:bg-amber-500/15 dark:text-amber-400"
-                : "bg-stone-200 dark:bg-zinc-700 text-slate-500 dark:text-zinc-400"
+                ? "bg-oxblood-700/10 text-oxblood-700 dark:bg-oxblood-500/15 dark:text-oxblood-400"
+                : "bg-ink-200 dark:bg-ink-700 text-ink-500 dark:text-ink-400"
             }`}>
               {templates.length}
             </span>
@@ -190,8 +190,8 @@ export default function TemplatesPage() {
           onClick={() => setActiveTab("built-in")}
           className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
             activeTab === "built-in"
-              ? "bg-white dark:bg-zinc-800 text-navy dark:text-zinc-100 shadow-sm"
-              : "text-slate-500 dark:text-zinc-400 hover:text-navy dark:hover:text-zinc-200"
+              ? "bg-white dark:bg-ink-800 text-ink-900 dark:text-ink-100 shadow-sm"
+              : "text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-ink-200"
           }`}
         >
           <BookOpen className="h-4 w-4" />
@@ -199,7 +199,7 @@ export default function TemplatesPage() {
           <span className={`rounded-full px-2 py-0.5 text-xs ${
             activeTab === "built-in"
               ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-              : "bg-stone-200 dark:bg-zinc-700 text-slate-500 dark:text-zinc-400"
+              : "bg-ink-200 dark:bg-ink-700 text-ink-500 dark:text-ink-400"
           }`}>
             {BUILT_IN_TEMPLATES.length}
           </span>
@@ -208,11 +208,11 @@ export default function TemplatesPage() {
 
       {/* Upload Form (My Templates tab only) */}
       {activeTab === "my" && showUpload && (
-        <div className="animate-in rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-card">
-          <h3 className="mb-4 text-sm font-semibold text-navy dark:text-zinc-100">Upload New Template</h3>
+        <div className="animate-in rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-6 shadow-card">
+          <h3 className="mb-4 text-sm font-semibold text-ink-900 dark:text-ink-100">Upload New Template</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
                 Template Name
               </label>
               <input
@@ -220,11 +220,11 @@ export default function TemplatesPage() {
                 value={uploadTitle}
                 onChange={(e) => setUploadTitle(e.target.value)}
                 placeholder="e.g., Standard NDA"
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                className="w-full rounded-lg border border-ink-300 dark:border-ink-700 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 focus:border-oxblood-700 focus:outline-none focus:ring-1 focus:ring-oxblood-700"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
                 Category
               </label>
               {showCustomCategory ? (
@@ -234,11 +234,11 @@ export default function TemplatesPage() {
                     value={customCategory}
                     onChange={(e) => setCustomCategory(e.target.value)}
                     placeholder="e.g., Lease Agreement"
-                    className="flex-1 rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none"
+                    className="flex-1 rounded-lg border border-ink-300 dark:border-ink-700 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 focus:border-oxblood-700 focus:outline-none"
                   />
                   <button
                     onClick={() => { setShowCustomCategory(false); setCustomCategory(""); }}
-                    className="rounded-lg px-2 text-xs text-slate-500 dark:text-zinc-400 hover:text-navy dark:hover:text-zinc-100"
+                    className="rounded-lg px-2 text-xs text-ink-500 dark:text-ink-400 hover:text-ink-900 dark:hover:text-ink-100"
                   >
                     Cancel
                   </button>
@@ -248,7 +248,7 @@ export default function TemplatesPage() {
                   <select
                     value={uploadCategory}
                     onChange={(e) => setUploadCategory(e.target.value)}
-                    className="flex-1 rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none"
+                    className="flex-1 rounded-lg border border-ink-300 dark:border-ink-700 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 focus:border-oxblood-700 focus:outline-none"
                   >
                     {allCategories.map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
@@ -256,7 +256,7 @@ export default function TemplatesPage() {
                   </select>
                   <button
                     onClick={() => setShowCustomCategory(true)}
-                    className="flex items-center gap-1 rounded-lg border border-stone-300 dark:border-zinc-700 px-2.5 py-2 text-xs text-slate-600 dark:text-zinc-300 hover:bg-stone-50 dark:hover:bg-zinc-800/60"
+                    className="flex items-center gap-1 rounded-lg border border-ink-300 dark:border-ink-700 px-2.5 py-2 text-xs text-ink-600 dark:text-ink-300 hover:bg-ink-50 dark:hover:bg-ink-800/60"
                   >
                     <Plus className="h-3 w-3" /> New
                   </button>
@@ -264,27 +264,27 @@ export default function TemplatesPage() {
               )}
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
                 Template File (DOCX or PDF)
               </label>
               <input
                 type="file"
                 accept=".pdf,.docx"
                 onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100"
+                className="w-full rounded-lg border border-ink-300 dark:border-ink-700 px-3 py-2 text-sm text-ink-900 dark:text-ink-100"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
                 Scope
               </label>
-              <div className="flex rounded-lg border border-stone-300 dark:border-zinc-700 overflow-hidden">
+              <div className="flex rounded-lg border border-ink-300 dark:border-ink-700 overflow-hidden">
                 <button
                   onClick={() => setUploadScope("firm")}
                   className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-sm transition-colors ${
                     uploadScope === "firm"
-                      ? "bg-accent text-white"
-                      : "text-slate-600 dark:text-zinc-300 hover:bg-stone-50 dark:hover:bg-zinc-800/60"
+                      ? "bg-oxblood-700 text-white"
+                      : "text-ink-600 dark:text-ink-300 hover:bg-ink-50 dark:hover:bg-ink-800/60"
                   }`}
                 >
                   <Building2 className="h-3.5 w-3.5" /> Firm
@@ -293,8 +293,8 @@ export default function TemplatesPage() {
                   onClick={() => setUploadScope("personal")}
                   className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-sm transition-colors ${
                     uploadScope === "personal"
-                      ? "bg-accent text-white"
-                      : "text-slate-600 dark:text-zinc-300 hover:bg-stone-50 dark:hover:bg-zinc-800/60"
+                      ? "bg-oxblood-700 text-white"
+                      : "text-ink-600 dark:text-ink-300 hover:bg-ink-50 dark:hover:bg-ink-800/60"
                   }`}
                 >
                   <User className="h-3.5 w-3.5" /> Personal
@@ -306,7 +306,7 @@ export default function TemplatesPage() {
             <button
               onClick={handleUpload}
               disabled={!uploadFile || isUploading}
-              className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent/90 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg bg-oxblood-700 px-4 py-2 text-sm font-semibold text-white hover:bg-oxblood-700/90 disabled:opacity-50"
             >
               {isUploading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -317,7 +317,7 @@ export default function TemplatesPage() {
             </button>
             <button
               onClick={() => setShowUpload(false)}
-              className="rounded-lg bg-stone-200 dark:bg-zinc-700 px-4 py-2 text-sm text-slate-600 dark:text-zinc-300 hover:bg-stone-300 dark:hover:bg-zinc-700"
+              className="rounded-lg bg-ink-200 dark:bg-ink-700 px-4 py-2 text-sm text-ink-600 dark:text-ink-300 hover:bg-ink-300 dark:hover:bg-ink-700"
             >
               Cancel
             </button>
@@ -333,8 +333,8 @@ export default function TemplatesPage() {
             onClick={() => setActiveCategory("All")}
             className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               activeCategory === "All"
-                ? "bg-navy text-white"
-                : "text-slate-500 dark:text-zinc-400 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
+                ? "bg-ink-900 text-white"
+                : "text-ink-500 dark:text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-ink-900 dark:hover:text-ink-100"
             }`}
           >
             All
@@ -350,14 +350,14 @@ export default function TemplatesPage() {
                 onClick={() => setActiveCategory(cat)}
                 className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   activeCategory === cat
-                    ? "bg-navy text-white"
-                    : "text-slate-500 dark:text-zinc-400 hover:bg-stone-100 dark:hover:bg-zinc-800 hover:text-navy dark:hover:text-zinc-100"
+                    ? "bg-ink-900 text-white"
+                    : "text-ink-500 dark:text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-ink-900 dark:hover:text-ink-100"
                 }`}
               >
                 {cat}
                 {count > 0 && (
                   <span className={`ml-1.5 text-xs ${
-                    activeCategory === cat ? "text-white/70" : "text-slate-400 dark:text-zinc-500"
+                    activeCategory === cat ? "text-white/70" : "text-ink-400 dark:text-ink-500"
                   }`}>
                     {count}
                   </span>
@@ -370,25 +370,25 @@ export default function TemplatesPage() {
         {/* Search + scope */}
         <div className="flex gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400 dark:text-ink-500" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search templates..."
-              className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 py-2 pl-10 pr-3 text-sm text-navy dark:text-zinc-100 placeholder-slate-400 dark:placeholder:text-zinc-600 focus:border-accent focus:outline-none"
+              className="w-full rounded-lg border border-ink-300 dark:border-ink-700 py-2 pl-10 pr-3 text-sm text-ink-900 dark:text-ink-100 placeholder-ink-400 dark:placeholder:text-ink-600 focus:border-oxblood-700 focus:outline-none"
             />
           </div>
           {activeTab === "my" && (
-            <div className="flex rounded-lg border border-stone-300 dark:border-zinc-700 overflow-hidden text-xs">
+            <div className="flex rounded-lg border border-ink-300 dark:border-ink-700 overflow-hidden text-xs">
               {(["all", "firm", "personal"] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => setScopeFilter(s)}
                   className={`px-3 py-2 font-medium transition-colors ${
                     scopeFilter === s
-                      ? "bg-navy text-white"
-                      : "text-slate-500 dark:text-zinc-400 hover:bg-stone-50 dark:hover:bg-zinc-800/60"
+                      ? "bg-ink-900 text-white"
+                      : "text-ink-500 dark:text-ink-400 hover:bg-ink-50 dark:hover:bg-ink-800/60"
                   }`}
                 >
                   {s === "all" ? "All" : s === "firm" ? "Firm" : "Mine"}

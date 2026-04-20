@@ -1,221 +1,770 @@
 import Link from "next/link";
-import { Scale, FileSearch, Library, FilePlus, CheckCircle, ArrowRight, Shield, Download } from "lucide-react";
+import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
+import { ArrowRight, Check } from "lucide-react";
+import { ParaLaiWordmark } from "@/components/brand/Logo";
 
-export default function LandingPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LandingPage() {
+  const cookieStore = cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll() {},
+      },
+    }
+  );
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) redirect("/dashboard");
+
   return (
-    <div className="min-h-screen dark:bg-zinc-950" style={{ backgroundImage: "none" }}>
-      {/* Nav */}
-      <header className="border-b border-stone-200 bg-white/80 backdrop-blur-sm sticky top-0 z-50 dark:border-zinc-800 dark:bg-zinc-900/80">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2">
-            <Scale className="h-7 w-7 text-accent" />
-            <span className="text-xl font-bold text-navy dark:text-zinc-100">ParaLAI</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/login"
-              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-stone-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/signup"
-              className="btn-press rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-amber-600 shadow-sm"
-            >
-              Start Free Trial
-            </Link>
-          </div>
+    <div
+      className="min-h-screen"
+      style={{ background: "var(--paper)", color: "var(--text)" }}
+    >
+      {/* Header */}
+      <header
+        className="flex items-center justify-between"
+        style={{
+          padding: "20px 40px",
+          borderBottom: "1px solid var(--border)",
+          background: "var(--paper)",
+        }}
+      >
+        <ParaLaiWordmark size={22} />
+        <nav
+          className="hidden lg:flex gap-8 text-sm"
+          style={{ color: "var(--text-muted)" }}
+        >
+          <Link href="#modules">Features</Link>
+          <Link href="#workflow">How it works</Link>
+          <Link href="#pricing">Pricing</Link>
+        </nav>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/login"
+            className="px-3 py-1.5 text-sm"
+            style={{ color: "var(--text)" }}
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/signup"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors"
+            style={{
+              background: "var(--accent-c)",
+              color: "#FFF8F0",
+              borderRadius: 4,
+            }}
+          >
+            Start free
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-white to-stone-50 px-6 py-24 text-center dark:from-zinc-950 dark:to-zinc-900">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(217,119,6,0.04),transparent_50%),radial-gradient(circle_at_70%_80%,rgba(13,148,136,0.04),transparent_50%)]" />
-        <div className="relative mx-auto max-w-3xl">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent-light/50 px-4 py-1.5 text-sm font-medium text-accent dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
-            <Scale className="h-3.5 w-3.5" />
-            Built for Indian Law
-          </div>
-          <h1 className="text-4xl font-bold leading-tight text-navy sm:text-5xl lg:text-6xl dark:text-zinc-100">
-            Draft Legal Documents in{" "}
-            <span className="text-accent dark:text-amber-400">Minutes</span>, Not Hours
+      {/* Hero — single column */}
+      <section
+        style={{
+          padding: "96px 40px 80px",
+          borderBottom: "1px solid var(--border)",
+        }}
+      >
+        <div className="max-w-[880px] mx-auto">
+          <h1
+            style={{
+              fontSize: "clamp(44px, 6.4vw, 80px)",
+              fontWeight: 500,
+              letterSpacing: "-0.025em",
+              lineHeight: 1.02,
+            }}
+          >
+            Draft, review, and defend —
+            <br />
+            in minutes, not hours.
           </h1>
-          <p className="mt-5 text-lg text-slate-600 leading-relaxed dark:text-zinc-300">
-            AI-powered drafting grounded in Indian law. Review contracts, generate documents, and manage templates — all in one platform built for Indian lawyers.
+
+          <p
+            className="mt-8 max-w-[620px]"
+            style={{ fontSize: 18.5, lineHeight: 1.55, color: "var(--ink-700)" }}
+          >
+            <span style={{ fontWeight: 500, color: "var(--text)" }}>ParaLAI</span>{" "}
+            is the AI-native workspace for Indian advocates and small firms.
+            Clause-by-clause contract review with statute citations, full document
+            drafting from a one-line brief, and your chamber&apos;s templates in
+            one searchable library.
           </p>
-          <div className="mt-8 flex items-center justify-center gap-4">
+
+          <div className="mt-9 flex flex-wrap gap-3.5 items-center">
             <Link
               href="/signup"
-              className="btn-press inline-flex items-center gap-2 rounded-lg bg-accent px-6 py-3 text-base font-semibold text-white shadow-md transition-all hover:bg-amber-600 hover:shadow-lg"
+              className="inline-flex items-center gap-2 px-6 py-3.5 text-[15px] font-medium transition-colors"
+              style={{
+                background: "var(--accent-c)",
+                color: "#FFF8F0",
+                borderRadius: 4,
+              }}
             >
-              Start Free Trial
+              Begin 14-day trial
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <a
-              href="#features"
-              className="btn-press rounded-lg border border-stone-300 px-6 py-3 text-base font-medium text-slate-700 transition-all hover:bg-stone-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            <Link
+              href="#modules"
+              className="inline-flex items-center px-6 py-3.5 text-[15px] font-medium transition-colors"
+              style={{
+                border: "1px solid var(--border-strong)",
+                color: "var(--text)",
+                borderRadius: 4,
+              }}
             >
-              See How It Works
-            </a>
+              See how it works
+            </Link>
+            <span
+              style={{ fontSize: 13, color: "var(--text-faint)", marginLeft: 4 }}
+            >
+              No card required
+            </span>
           </div>
-          <p className="mt-4 text-sm text-slate-400 dark:text-zinc-500">No credit card required</p>
-        </div>
-      </section>
 
-      {/* Features */}
-      <section id="features" className="px-6 py-20">
-        <div className="mx-auto max-w-6xl">
-          <h2 className="mb-3 text-center text-2xl font-bold text-navy sm:text-3xl dark:text-zinc-100">Everything You Need</h2>
-          <p className="mb-12 text-center text-slate-500 dark:text-zinc-400">Three powerful modules to handle your legal drafting workflow</p>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="group overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-card transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="h-1 bg-blue-500" />
-              <div className="p-8">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10">
-                  <FileSearch className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                </div>
-                <h3 className="mb-2 text-lg font-semibold text-navy dark:text-zinc-100">AI Risk Analysis</h3>
-                <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-                  Upload any contract or legal document. Get instant risk flags, clause-by-clause analysis, and actionable recommendations — all grounded in Indian law.
-                </p>
-              </div>
-            </div>
-
-            <div className="group overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-card transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="h-1 bg-amber-500" />
-              <div className="p-8">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/10">
-                  <FilePlus className="h-6 w-6 text-amber-600 dark:text-amber-400" />
-                </div>
-                <h3 className="mb-2 text-lg font-semibold text-navy dark:text-zinc-100">Smart Drafting</h3>
-                <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-                  Describe what you need in plain English. Our AI drafts complete legal documents with proper structure, clauses, and Indian legal formatting.
-                </p>
-              </div>
-            </div>
-
-            <div className="group overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-card transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="h-1 bg-purple-500" />
-              <div className="p-8">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-500/10">
-                  <Library className="h-6 w-6 text-purple-600 dark:text-purple-400" />
-                </div>
-                <h3 className="mb-2 text-lg font-semibold text-navy dark:text-zinc-100">Template Library</h3>
-                <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-                  Store your standard documents as templates. Auto-detected variables let you generate new versions in seconds with a quick-fill form.
-                </p>
-              </div>
-            </div>
+          {/* Trust byline */}
+          <div
+            className="mt-14 pt-6 flex flex-wrap gap-10 text-sm"
+            style={{
+              borderTop: "1px solid var(--border)",
+              color: "var(--text-muted)",
+            }}
+          >
+            <TrustCell label="Grounded in" value="BNS · BNSS · BSA · ICA 1872" />
+            <TrustCell label="Privacy" value="Encrypted · never trained on" />
+            <TrustCell label="Export" value="DOCX · PDF · stamp-paper ready" />
           </div>
         </div>
       </section>
 
-      {/* How it Works */}
-      <section className="bg-white px-6 py-20 dark:bg-zinc-900">
-        <div className="mx-auto max-w-4xl">
-          <h2 className="mb-12 text-center text-2xl font-bold text-navy sm:text-3xl dark:text-zinc-100">How It Works</h2>
+      {/* Modules */}
+      <section id="modules" style={{ padding: "88px 40px" }}>
+        <div className="max-w-[1200px] mx-auto">
+          <div className="max-w-[680px] mb-12">
+            <h2
+              style={{
+                fontSize: "clamp(30px, 3.8vw, 44px)",
+                letterSpacing: "-0.02em",
+                lineHeight: 1.1,
+                fontWeight: 500,
+              }}
+            >
+              One workspace. Three precise tools.
+            </h2>
+            <p
+              className="mt-5"
+              style={{
+                fontSize: 16.5,
+                color: "var(--text-muted)",
+                lineHeight: 1.55,
+              }}
+            >
+              Every feature is a tool with a single purpose — no dashboards for
+              dashboards&apos; sake, no AI chat pretending to be a product.
+            </p>
+          </div>
 
-          <div className="grid gap-8 md:grid-cols-3">
+          <div
+            className="grid grid-cols-1 md:grid-cols-3 gap-0"
+            style={{
+              border: "1px solid var(--border)",
+              borderRadius: 8,
+              overflow: "hidden",
+            }}
+          >
+            <ModuleCell
+              num="01"
+              title="Risk Analysis"
+              desc="Upload a contract. Get clause-by-clause flags with a statute citation for every flag. Not a summary — a working redline."
+              demo={<RiskDemo />}
+              isFirst
+            />
+            <ModuleCell
+              num="02"
+              title="Smart Drafting"
+              desc="Describe the document in plain English. ParaLAI drafts the full text with clauses, recitals, and Indian legal formatting — stamp-paper line included."
+              demo={<DraftDemo />}
+            />
+            <ModuleCell
+              num="03"
+              title="Template Library"
+              desc="Upload your firm's standards. Variables auto-detected. Generate a new version in 40 seconds with a quick-fill form."
+              demo={<TemplateDemo />}
+              isLast
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Workflow */}
+      <section
+        id="workflow"
+        style={{
+          padding: "88px 40px",
+          borderTop: "1px solid var(--border)",
+          background: "var(--paper-pure)",
+        }}
+      >
+        <div className="max-w-[1200px] mx-auto">
+          <h2
+            style={{
+              fontSize: "clamp(30px, 3.8vw, 44px)",
+              letterSpacing: "-0.02em",
+              lineHeight: 1.1,
+              fontWeight: 500,
+              maxWidth: 720,
+            }}
+          >
+            Four steps between brief and signature.
+          </h2>
+
+          <ol
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0 mt-12"
+            style={{
+              listStyle: "none",
+              padding: 0,
+              borderTop: "1px solid var(--border)",
+            }}
+          >
             {[
-              { step: "1", title: "Upload or Describe", desc: "Upload a document for review, or describe the document you need in plain English." },
-              { step: "2", title: "AI Analyses & Drafts", desc: "Our AI reviews for risks, extracts key details, or generates a complete legal document." },
-              { step: "3", title: "Review & Export", desc: "Edit with AI assistance, compare changes, and export as professional DOCX or PDF." },
-            ].map((item) => (
-              <div key={item.step} className="text-center">
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-accent to-amber-600 text-lg font-bold text-white shadow-md">
-                  {item.step}
+              ["01", "Brief", "Upload a PDF, DOCX, or describe the document you need in one paragraph. No prompt engineering required."],
+              ["02", "Extract", "We pull out parties, governing law, effective date — and surface what's missing."],
+              ["03", "Analyse", "Every clause gets a risk verdict with the statute it's weighed against."],
+              ["04", "Export", "Edit inline, regenerate any clause, export to DOCX or PDF. Ready for the file."],
+            ].map(([n, h, d], i) => (
+              <li
+                key={n}
+                style={{
+                  borderRight: i < 3 ? "1px solid var(--border)" : undefined,
+                  padding: "32px 28px",
+                  paddingLeft: i === 0 ? 0 : undefined,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    color: "var(--accent-c)",
+                    fontWeight: 500,
+                    marginBottom: 14,
+                  }}
+                >
+                  {n}
                 </div>
-                <h3 className="mb-2 font-semibold text-navy dark:text-zinc-100">{item.title}</h3>
-                <p className="text-sm text-slate-600 dark:text-zinc-400">{item.desc}</p>
-              </div>
+                <div
+                  style={{
+                    fontSize: 22,
+                    fontWeight: 500,
+                    marginBottom: 10,
+                    letterSpacing: "-0.01em",
+                  }}
+                >
+                  {h}
+                </div>
+                <div
+                  style={{
+                    fontSize: 14.5,
+                    color: "var(--text-muted)",
+                    lineHeight: 1.55,
+                  }}
+                >
+                  {d}
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
       {/* Pricing */}
-      <section className="px-6 py-20">
-        <div className="mx-auto max-w-md text-center">
-          <h2 className="mb-3 text-2xl font-bold text-navy sm:text-3xl dark:text-zinc-100">Simple Pricing</h2>
-          <p className="mb-8 text-slate-500 dark:text-zinc-400">One plan. Everything included.</p>
+      <section
+        id="pricing"
+        style={{ padding: "88px 40px", borderTop: "1px solid var(--border)" }}
+      >
+        <div className="max-w-[1200px] mx-auto grid lg:grid-cols-2 gap-16 items-start">
+          <div>
+            <h2
+              style={{
+                fontSize: "clamp(30px, 3.8vw, 44px)",
+                letterSpacing: "-0.02em",
+                lineHeight: 1.1,
+                fontWeight: 500,
+              }}
+            >
+              One plan. Everything included.
+            </h2>
+            <p
+              className="mt-5 max-w-[460px]"
+              style={{
+                fontSize: 16.5,
+                color: "var(--text-muted)",
+                lineHeight: 1.6,
+              }}
+            >
+              Most Indian lawyers don&apos;t need 14 pricing tiers — they need good
+              software at a fair price. Team plans with multi-seat permissions and
+              Bar Council branding are coming in Q3.
+            </p>
 
-          <div className="overflow-hidden rounded-2xl border-2 border-accent/30 bg-white shadow-card-hover dark:border-amber-500/30 dark:bg-zinc-900">
-            <div className="bg-gradient-to-r from-accent-light/50 to-accent-light/20 px-8 py-4 dark:from-amber-500/15 dark:to-amber-500/5">
-              <p className="text-sm font-semibold text-accent dark:text-amber-400">Solo Lawyer</p>
+            <ul
+              className="mt-8 flex flex-col gap-3.5"
+              style={{ listStyle: "none", padding: 0 }}
+            >
+              {[
+                ["Unlimited", "document reviews & drafts"],
+                ["Every statute", "BNS, BNSS, BSA, ICA 1872, and 40+ more"],
+                ["Full history", "— version compare, clause regenerate"],
+                ["DOCX + PDF", "export, ready for stamp paper"],
+                ["Private by default", "— your drafts never train any model"],
+              ].map(([k, v]) => (
+                <li
+                  key={k}
+                  className="grid items-baseline"
+                  style={{
+                    gridTemplateColumns: "16px 140px 1fr",
+                    gap: 16,
+                    fontSize: 15.5,
+                  }}
+                >
+                  <Check
+                    className="h-4 w-4"
+                    style={{ color: "var(--accent-c)" }}
+                  />
+                  <span style={{ fontWeight: 500 }}>{k}</span>
+                  <span style={{ color: "var(--text-muted)" }}>{v}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Pricing card */}
+          <div
+            className="relative"
+            style={{
+              background: "var(--bg-elev-1)",
+              border: "1px solid var(--border)",
+              borderRadius: 8,
+              padding: 40,
+            }}
+          >
+            <div
+              className="absolute left-0 right-0 top-0"
+              style={{
+                height: 3,
+                background: "var(--accent-c)",
+                borderTopLeftRadius: 8,
+                borderTopRightRadius: 8,
+              }}
+            />
+            <div
+              style={{
+                fontSize: 13,
+                color: "var(--text-muted)",
+                marginBottom: 14,
+                fontWeight: 500,
+              }}
+            >
+              Solo advocate plan
             </div>
-            <div className="p-8">
-              <div className="my-2">
-                <span className="text-5xl font-bold text-navy dark:text-zinc-100">&#8377;999</span>
-                <span className="text-slate-500 dark:text-zinc-400">/month</span>
-              </div>
 
-              <ul className="mb-8 mt-6 space-y-3 text-left text-sm">
-                {[
-                  "Unlimited document reviews",
-                  "AI-powered document generation",
-                  "Template library with auto-fill",
-                  "Risk analysis with recommendations",
-                  "Built-in editor for quick fixes",
-                  "DOCX & PDF export",
-                  "AI editing assistant",
-                ].map((feature) => (
-                  <li key={feature} className="flex items-center gap-2.5">
-                    <CheckCircle className="h-4 w-4 flex-shrink-0 text-green-500" />
-                    <span className="text-slate-700 dark:text-zinc-200">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href="/signup"
-                className="btn-press block w-full rounded-lg bg-accent py-3 text-center text-sm font-semibold text-white shadow-sm transition-all hover:bg-amber-600 hover:shadow-md"
+            <div className="flex items-baseline gap-2.5 mb-2">
+              <span
+                style={{
+                  fontSize: 72,
+                  lineHeight: 1,
+                  letterSpacing: "-0.03em",
+                  fontWeight: 500,
+                }}
               >
-                Start Free Trial
-              </Link>
-              <p className="mt-3 text-xs text-slate-400 dark:text-zinc-500">Team plans coming soon</p>
+                ₹999
+              </span>
+              <span style={{ fontSize: 16, color: "var(--text-muted)" }}>
+                / month · incl. GST
+              </span>
             </div>
-          </div>
-        </div>
-      </section>
+            <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+              ≈ ₹33 / day — less than your morning chai.
+            </div>
 
-      {/* Trust */}
-      <section className="bg-white px-6 py-16 dark:bg-zinc-900">
-        <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-3">
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-light dark:bg-amber-500/15">
-              <Scale className="h-7 w-7 text-accent dark:text-amber-400" />
+            <div
+              className="my-7"
+              style={{ height: 1, background: "var(--border)" }}
+            />
+
+            <Link
+              href="/signup"
+              className="inline-flex items-center justify-between w-full px-6 py-3.5 text-[15px] font-medium transition-colors"
+              style={{
+                background: "var(--primary-bg)",
+                color: "var(--primary-fg)",
+                borderRadius: 4,
+              }}
+            >
+              <span>Begin 14-day free trial</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <div
+              className="mt-4 text-center"
+              style={{ fontSize: 12.5, color: "var(--text-muted)" }}
+            >
+              Cancel anytime · No card · Full feature access
             </div>
-            <h3 className="mb-1 font-semibold text-navy dark:text-zinc-100">Built for Indian Law</h3>
-            <p className="text-sm text-slate-500 dark:text-zinc-400">BNS, BNSS, BSA, Indian Contract Act, and more</p>
-          </div>
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary/10 dark:bg-teal-500/15">
-              <Shield className="h-7 w-7 text-secondary dark:text-teal-400" />
-            </div>
-            <h3 className="mb-1 font-semibold text-navy dark:text-zinc-100">Your Data Stays Yours</h3>
-            <p className="text-sm text-slate-500 dark:text-zinc-400">Encrypted storage. Never used for AI training.</p>
-          </div>
-          <div className="text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-500/15">
-              <Download className="h-7 w-7 text-blue-600 dark:text-blue-400" />
-            </div>
-            <h3 className="mb-1 font-semibold text-navy dark:text-zinc-100">Export Anywhere</h3>
-            <p className="text-sm text-slate-500 dark:text-zinc-400">Professional DOCX and PDF with legal formatting</p>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-stone-200 bg-stone-50 px-6 py-8 dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Scale className="h-5 w-5 text-accent" />
-            <span className="text-sm font-semibold text-navy dark:text-zinc-100">ParaLAI</span>
+      <footer
+        style={{
+          borderTop: "1px solid var(--border)",
+          padding: "48px 40px 32px",
+          background: "var(--paper-pure)",
+        }}
+      >
+        <div className="max-w-[1200px] mx-auto">
+          <div className="grid gap-12 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+            <div>
+              <ParaLaiWordmark size={22} />
+              <p
+                className="mt-4 max-w-[360px]"
+                style={{
+                  color: "var(--text-muted)",
+                  fontSize: 14,
+                  lineHeight: 1.6,
+                }}
+              >
+                Drafting infrastructure for Indian legal practice. Built in
+                Bengaluru, maintained by advocates and engineers.
+              </p>
+            </div>
+            {(
+              [
+                ["Product", ["Risk Analysis", "Smart Drafting", "Templates", "Changelog", "Roadmap"]],
+                ["Company", ["About", "Security", "Privacy", "Terms", "Contact"]],
+                ["Statutes", ["BNS 2023", "BNSS 2023", "BSA 2023", "ICA 1872", "IT Act 2000"]],
+              ] as const
+            ).map(([head, items]) => (
+              <div key={head}>
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: "var(--text-faint)",
+                    fontWeight: 500,
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  {head}
+                </div>
+                <ul
+                  className="mt-3.5 flex flex-col gap-2 text-sm"
+                  style={{ listStyle: "none", padding: 0 }}
+                >
+                  {items.map((x) => (
+                    <li key={x}>
+                      <span style={{ color: "var(--text-muted)" }}>{x}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
-          <p className="text-xs text-slate-400 dark:text-zinc-500">Made in India</p>
+          <div
+            className="mt-12 pt-6 flex flex-wrap justify-between gap-4"
+            style={{
+              borderTop: "1px solid var(--border)",
+              fontSize: 13,
+              color: "var(--text-faint)",
+            }}
+          >
+            <span>© 2026 ParaLAI Technologies Pvt. Ltd.</span>
+            <span>Made with care in Bengaluru · भारत</span>
+          </div>
         </div>
       </footer>
+    </div>
+  );
+}
+
+/* ========== presentational helpers ========== */
+
+function TrustCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div
+        style={{
+          fontSize: 12,
+          color: "var(--text-faint)",
+          fontWeight: 500,
+        }}
+      >
+        {label}
+      </div>
+      <div className="mt-1" style={{ fontWeight: 500, color: "var(--text)" }}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function Tag({
+  children,
+  tone = "neutral",
+}: {
+  children: React.ReactNode;
+  tone?: "neutral" | "accent" | "high" | "med" | "low";
+}) {
+  const tones: Record<string, { bg: string; fg: string; bd: string }> = {
+    neutral: {
+      bg: "var(--ink-100)",
+      fg: "var(--ink-700)",
+      bd: "var(--ink-200)",
+    },
+    accent: {
+      bg: "var(--accent-soft-bg)",
+      fg: "var(--accent-c)",
+      bd: "var(--accent-soft-border)",
+    },
+    high: {
+      bg: "var(--risk-high-bg)",
+      fg: "var(--risk-high)",
+      bd: "color-mix(in oklab, var(--risk-high) 30%, transparent)",
+    },
+    med: {
+      bg: "var(--risk-med-bg)",
+      fg: "var(--risk-med)",
+      bd: "color-mix(in oklab, var(--risk-med) 30%, transparent)",
+    },
+    low: {
+      bg: "var(--risk-low-bg)",
+      fg: "var(--risk-low)",
+      bd: "color-mix(in oklab, var(--risk-low) 30%, transparent)",
+    },
+  };
+  const t = tones[tone];
+  return (
+    <span
+      className="inline-flex items-center gap-1.5"
+      style={{
+        padding: "2px 8px",
+        borderRadius: 2,
+        background: t.bg,
+        color: t.fg,
+        border: `1px solid ${t.bd}`,
+        fontSize: 11.5,
+        fontWeight: 500,
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function ModuleCell({
+  num,
+  title,
+  desc,
+  demo,
+  isFirst,
+  isLast,
+}: {
+  num: string;
+  title: string;
+  desc: string;
+  demo: React.ReactNode;
+  isFirst?: boolean;
+  isLast?: boolean;
+}) {
+  return (
+    <div
+      className="flex flex-col gap-5"
+      style={{
+        padding: "36px 28px",
+        borderRight: isLast ? undefined : "1px solid var(--border)",
+        background: isFirst ? "var(--paper-pure)" : undefined,
+      }}
+    >
+      <div
+        style={{
+          fontSize: 12.5,
+          color: "var(--accent-c)",
+          fontWeight: 500,
+        }}
+      >
+        {num}
+      </div>
+      <h3
+        style={{
+          fontSize: 24,
+          letterSpacing: "-0.015em",
+          lineHeight: 1.1,
+          fontWeight: 500,
+        }}
+      >
+        {title}
+      </h3>
+      <p
+        style={{
+          fontSize: 14.5,
+          color: "var(--text-muted)",
+          lineHeight: 1.55,
+          margin: 0,
+        }}
+      >
+        {desc}
+      </p>
+      <div className="mt-1">{demo}</div>
+    </div>
+  );
+}
+
+function RiskDemo() {
+  return (
+    <div
+      style={{
+        border: "1px solid var(--border)",
+        borderRadius: 4,
+        overflow: "hidden",
+        background: "var(--bg-elev-2)",
+      }}
+    >
+      <div
+        className="flex items-center justify-between"
+        style={{
+          padding: 12,
+          borderBottom: "1px solid var(--border)",
+          fontSize: 12,
+          color: "var(--text-muted)",
+        }}
+      >
+        <span>Clause 6.2 · Indemnity</span>
+        <Tag tone="high">High</Tag>
+      </div>
+      <div style={{ padding: 12, fontSize: 13, lineHeight: 1.5 }}>
+        &quot;…indemnify against{" "}
+        <span
+          style={{
+            background: "var(--risk-high-bg)",
+            color: "var(--risk-high)",
+            padding: "0 3px",
+          }}
+        >
+          all losses, including consequential damages
+        </span>
+        …&quot;
+      </div>
+      <div
+        style={{
+          padding: "10px 12px",
+          fontSize: 12,
+          color: "var(--text-muted)",
+          borderTop: "1px solid var(--border)",
+          background: "var(--bg-sunken)",
+        }}
+      >
+        Exclude consequential damages per ICA §73.
+      </div>
+    </div>
+  );
+}
+
+function DraftDemo() {
+  return (
+    <div
+      style={{
+        border: "1px solid var(--border)",
+        borderRadius: 4,
+        overflow: "hidden",
+        background: "var(--bg-elev-2)",
+      }}
+    >
+      <div
+        style={{
+          padding: 12,
+          fontSize: 12,
+          color: "var(--text-muted)",
+          borderBottom: "1px solid var(--border)",
+        }}
+      >
+        Brief
+      </div>
+      <div
+        style={{
+          padding: 12,
+          fontSize: 13,
+          color: "var(--text)",
+          lineHeight: 1.5,
+        }}
+      >
+        &quot;3-year consultancy retainer for a CA firm, ₹1.5L/mo, 30-day notice,
+        Bangalore jurisdiction…&quot;
+      </div>
+      <div
+        className="flex justify-between"
+        style={{
+          padding: "10px 12px",
+          borderTop: "1px solid var(--border)",
+          background: "var(--bg-sunken)",
+          fontSize: 12,
+          color: "var(--text-muted)",
+        }}
+      >
+        <span>Drafting · 34 clauses</span>
+        <span style={{ color: "var(--accent-c)" }}>00:47</span>
+      </div>
+    </div>
+  );
+}
+
+function TemplateDemo() {
+  return (
+    <div
+      style={{
+        border: "1px solid var(--border)",
+        borderRadius: 4,
+        overflow: "hidden",
+        background: "var(--bg-elev-2)",
+      }}
+    >
+      <div
+        className="flex justify-between items-center"
+        style={{
+          padding: 12,
+          fontSize: 13,
+          fontWeight: 500,
+          borderBottom: "1px solid var(--border)",
+        }}
+      >
+        <span>Mutual NDA</span>
+        <Tag tone="accent">22 vars</Tag>
+      </div>
+      <div
+        className="flex flex-col gap-1"
+        style={{
+          padding: "10px 12px",
+          fontSize: 12.5,
+          color: "var(--text-muted)",
+          lineHeight: 1.5,
+        }}
+      >
+        <div>{"{{party_1_name}}"}</div>
+        <div>{"{{effective_date}}"}</div>
+        <div>
+          {"{{governing_state}}"}{" "}
+          <span style={{ color: "var(--text-faint)" }}>· 19 more</span>
+        </div>
+      </div>
     </div>
   );
 }

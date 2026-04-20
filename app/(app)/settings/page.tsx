@@ -94,7 +94,7 @@ export default function SettingsPage() {
   if (authLoading) {
     return (
       <div className="flex h-[60vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-ink-400" />
       </div>
     );
   }
@@ -102,22 +102,22 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">Settings</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+        <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-100">Settings</h1>
+        <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
           Manage your profile, password, and account.
         </p>
       </div>
 
       {/* Profile card */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="rounded-r-4 border border-ink-200 bg-white p-6 shadow-sm dark:border-ink-800 dark:bg-ink-900">
         <div className="mb-4 flex items-center gap-2">
-          <UserIcon className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
-          <h2 className="text-sm font-semibold text-navy dark:text-zinc-100">Profile</h2>
+          <UserIcon className="h-4 w-4 text-ink-400 dark:text-ink-500" />
+          <h2 className="text-sm font-semibold text-ink-900 dark:text-ink-100">Profile</h2>
         </div>
 
         <form onSubmit={handleSaveProfile} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-zinc-300">
+            <label className="mb-1.5 block text-xs font-medium text-ink-700 dark:text-ink-300">
               Display name
             </label>
             <input
@@ -126,28 +126,28 @@ export default function SettingsPage() {
               onChange={(e) => setName(e.target.value)}
               maxLength={120}
               required
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm focus:border-oxblood-700 focus:outline-none focus:ring-1 focus:ring-oxblood-700 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-100"
               placeholder="Adv. Priya Sharma"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-zinc-300">
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-700 dark:text-ink-300">
               <Building2 className="h-3.5 w-3.5" />
-              Firm name <span className="font-normal text-slate-400 dark:text-zinc-500">(optional)</span>
+              Firm name <span className="font-normal text-ink-400 dark:text-ink-500">(optional)</span>
             </label>
             <input
               type="text"
               value={firmName}
               onChange={(e) => setFirmName(e.target.value)}
               maxLength={120}
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm focus:border-oxblood-700 focus:outline-none focus:ring-1 focus:ring-oxblood-700 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-100"
               placeholder="Sharma & Associates"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-zinc-300">
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-700 dark:text-ink-300">
               <Mail className="h-3.5 w-3.5" />
               Email
             </label>
@@ -155,9 +155,9 @@ export default function SettingsPage() {
               type="email"
               value={userProfile?.email || ""}
               disabled
-              className="w-full cursor-not-allowed rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-slate-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-500"
+              className="w-full cursor-not-allowed rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-sm text-ink-500 dark:border-ink-800 dark:bg-ink-950 dark:text-ink-500"
             />
-            <p className="mt-1 text-xs text-slate-400 dark:text-zinc-500">
+            <p className="mt-1 text-xs text-ink-400 dark:text-ink-500">
               Email changes aren&apos;t supported yet. Contact support if you need one.
             </p>
           </div>
@@ -177,7 +177,7 @@ export default function SettingsPage() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-amber-600 disabled:opacity-50"
+            className="rounded-lg bg-oxblood-700 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-oxblood-600 disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save changes"}
           </button>
@@ -185,12 +185,12 @@ export default function SettingsPage() {
       </section>
 
       {/* Password card */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <section className="rounded-r-4 border border-ink-200 bg-white p-6 shadow-sm dark:border-ink-800 dark:bg-ink-900">
         <div className="mb-2 flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
-          <h2 className="text-sm font-semibold text-navy dark:text-zinc-100">Password</h2>
+          <KeyRound className="h-4 w-4 text-ink-400 dark:text-ink-500" />
+          <h2 className="text-sm font-semibold text-ink-900 dark:text-ink-100">Password</h2>
         </div>
-        <p className="mb-4 text-sm text-slate-500 dark:text-zinc-400">
+        <p className="mb-4 text-sm text-ink-500 dark:text-ink-400">
           We&apos;ll send a reset link to your email. The link expires in 60 minutes.
         </p>
 
@@ -222,14 +222,14 @@ export default function SettingsPage() {
         <button
           onClick={handlePasswordReset}
           disabled={pwSending}
-          className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-all hover:bg-stone-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          className="rounded-lg border border-ink-300 bg-white px-4 py-2 text-sm font-medium text-ink-700 transition-all hover:bg-ink-50 disabled:opacity-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200 dark:hover:bg-ink-800"
         >
           {pwSending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send password reset email"}
         </button>
       </section>
 
       {/* Danger zone */}
-      <section className="rounded-2xl border border-red-200 bg-red-50/40 p-6 dark:border-red-900/50 dark:bg-red-950/20">
+      <section className="rounded-r-4 border border-red-200 bg-red-50/40 p-6 dark:border-red-900/50 dark:bg-red-950/20">
         <div className="mb-2 flex items-center gap-2">
           <Trash2 className="h-4 w-4 text-red-500 dark:text-red-400" />
           <h2 className="text-sm font-semibold text-red-700 dark:text-red-300">Delete account</h2>

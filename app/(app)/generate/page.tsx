@@ -269,32 +269,32 @@ function GenerateContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy dark:text-zinc-100">Generate Document</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+        <h1 className="text-2xl font-bold text-ink-900 dark:text-ink-100">Generate Document</h1>
+        <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
           Create a legal document from a template or plain English description
         </p>
       </div>
 
       {/* Live streaming preview */}
       {isGenerating && (
-        <div className="rounded-2xl border border-accent/30 dark:border-amber-500/30 bg-white dark:bg-zinc-900 shadow-sm">
-          <div className="flex items-center justify-between border-b border-stone-100 dark:border-zinc-800 px-4 py-2.5">
+        <div className="rounded-r-4 border border-oxblood-700/30 dark:border-oxblood-500/30 bg-white dark:bg-ink-900 shadow-sm">
+          <div className="flex items-center justify-between border-b border-ink-100 dark:border-ink-800 px-4 py-2.5">
             <div className="flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-accent dark:text-amber-400" />
-              <h3 className="text-sm font-semibold text-navy dark:text-zinc-100">
+              <Loader2 className="h-4 w-4 animate-spin text-oxblood-700 dark:text-oxblood-400" />
+              <h3 className="text-sm font-semibold text-ink-900 dark:text-ink-100">
                 Drafting document{streamedText ? ` — ${streamedText.length.toLocaleString()} chars` : "…"}
               </h3>
             </div>
             <button
               onClick={cancelGenerate}
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-500 dark:text-zinc-400 hover:bg-stone-100 dark:hover:bg-zinc-800"
+              className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-ink-500 dark:text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800"
             >
               <X className="h-3.5 w-3.5" />
               Cancel
             </button>
           </div>
           <div
-            className="max-h-[500px] overflow-y-auto whitespace-pre-wrap px-8 py-6 text-slate-800 dark:text-zinc-100"
+            className="max-h-[500px] overflow-y-auto whitespace-pre-wrap px-8 py-6 text-ink-800 dark:text-ink-100"
             style={{
               fontFamily: "'Times New Roman', 'Georgia', serif",
               fontSize: "14px",
@@ -302,7 +302,7 @@ function GenerateContent() {
             }}
           >
             {streamedText || (
-              <span className="text-slate-400 dark:text-zinc-500 italic">
+              <span className="text-ink-400 dark:text-ink-500 italic">
                 Waiting for first token…
               </span>
             )}
@@ -312,11 +312,11 @@ function GenerateContent() {
 
       {/* Pre-filled context banner */}
       {prefilledContext && (
-        <div className="rounded-2xl border border-accent/20 dark:border-amber-500/30 bg-accent/5 dark:bg-amber-500/10 p-4">
-          <p className="text-sm font-medium text-accent dark:text-amber-400">
+        <div className="rounded-r-4 border border-oxblood-700/20 dark:border-oxblood-500/30 bg-oxblood-700/5 dark:bg-oxblood-500/10 p-4">
+          <p className="text-sm font-medium text-oxblood-700 dark:text-oxblood-400">
             Context carried from document review
           </p>
-          <p className="mt-1 text-xs text-slate-600 dark:text-zinc-300">
+          <p className="mt-1 text-xs text-ink-600 dark:text-ink-300">
             {prefilledContext.documentType} — {prefilledContext.parties.party1} &{" "}
             {prefilledContext.parties.party2} — {prefilledContext.jurisdiction}
           </p>
@@ -328,18 +328,18 @@ function GenerateContent() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <button
             onClick={() => setSelectedPath("A")}
-            className="group flex flex-col items-start rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm text-left transition-all hover:border-accent/30 dark:hover:border-amber-500/30 hover:shadow-md"
+            className="group flex flex-col items-start rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-6 shadow-sm text-left transition-all hover:border-oxblood-700/30 dark:hover:border-oxblood-500/30 hover:shadow-md"
           >
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400">
               <FileText className="h-6 w-6" />
             </div>
-            <h3 className="text-lg font-semibold text-navy dark:text-zinc-100">
+            <h3 className="text-lg font-semibold text-ink-900 dark:text-ink-100">
               Path A: Use a Template
             </h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
               Select a template, fill in variables, and generate a consistent document
             </p>
-            <span className="mt-4 flex items-center gap-1 text-sm font-medium text-accent dark:text-amber-400">
+            <span className="mt-4 flex items-center gap-1 text-sm font-medium text-oxblood-700 dark:text-oxblood-400">
               Select template
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </span>
@@ -347,18 +347,18 @@ function GenerateContent() {
 
           <button
             onClick={() => setSelectedPath("B")}
-            className="group flex flex-col items-start rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm text-left transition-all hover:border-accent/30 dark:hover:border-amber-500/30 hover:shadow-md"
+            className="group flex flex-col items-start rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-6 shadow-sm text-left transition-all hover:border-oxblood-700/30 dark:hover:border-oxblood-500/30 hover:shadow-md"
           >
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400">
               <PenTool className="h-6 w-6" />
             </div>
-            <h3 className="text-lg font-semibold text-navy dark:text-zinc-100">
+            <h3 className="text-lg font-semibold text-ink-900 dark:text-ink-100">
               Path B: Describe What You Need
             </h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
               Chat with the AI to describe what you need and it will draft the complete document
             </p>
-            <span className="mt-4 flex items-center gap-1 text-sm font-medium text-accent dark:text-amber-400">
+            <span className="mt-4 flex items-center gap-1 text-sm font-medium text-oxblood-700 dark:text-oxblood-400">
               Start describing
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </span>
@@ -375,18 +375,18 @@ function GenerateContent() {
               setSelectedTemplateId("");
               setSelectedTemplate(null);
             }}
-            className="text-sm text-accent dark:text-amber-400 hover:underline"
+            className="text-sm text-oxblood-700 dark:text-oxblood-400 hover:underline"
           >
             &larr; Back to path selection
           </button>
 
           {!selectedTemplate ? (
-            <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
-              <h3 className="mb-4 text-sm font-semibold text-navy dark:text-zinc-100">
+            <div className="rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-6 shadow-sm">
+              <h3 className="mb-4 text-sm font-semibold text-ink-900 dark:text-ink-100">
                 Select a Template
               </h3>
               {templates.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-zinc-400">
+                <p className="text-sm text-ink-500 dark:text-ink-400">
                   No templates available. Upload templates first in the Template Library.
                 </p>
               ) : (
@@ -395,10 +395,10 @@ function GenerateContent() {
                     <button
                       key={tmpl.id}
                       onClick={() => setSelectedTemplateId(tmpl.id)}
-                      className="flex flex-col items-start rounded-lg border border-stone-200 dark:border-zinc-800 p-4 text-left transition-all hover:border-accent/30 dark:hover:border-amber-500/30 hover:bg-accent/5 dark:hover:bg-amber-500/10"
+                      className="flex flex-col items-start rounded-lg border border-ink-200 dark:border-ink-800 p-4 text-left transition-all hover:border-oxblood-700/30 dark:hover:border-oxblood-500/30 hover:bg-oxblood-700/5 dark:hover:bg-oxblood-500/10"
                     >
-                      <p className="text-sm font-medium text-navy dark:text-zinc-100">{tmpl.title}</p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
+                      <p className="text-sm font-medium text-ink-900 dark:text-ink-100">{tmpl.title}</p>
+                      <p className="mt-0.5 text-xs text-ink-500 dark:text-ink-400">
                         {tmpl.category} — {tmpl.variables.length} variables — v{tmpl.version}
                       </p>
                     </button>
@@ -407,14 +407,14 @@ function GenerateContent() {
               )}
             </div>
           ) : (
-            <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
-              <h3 className="mb-4 text-sm font-semibold text-navy dark:text-zinc-100">
+            <div className="rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 p-6 shadow-sm">
+              <h3 className="mb-4 text-sm font-semibold text-ink-900 dark:text-ink-100">
                 Fill in Variables for: {selectedTemplate.title}
               </h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 {selectedTemplate.variableSchema.map((field) => (
                   <div key={field.key}>
-                    <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                    <label className="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
                       {field.label}
                     </label>
                     <input
@@ -427,7 +427,7 @@ function GenerateContent() {
                         }))
                       }
                       placeholder={`Enter ${field.label.toLowerCase()}`}
-                      className="w-full rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 focus:border-accent focus:outline-none"
+                      className="w-full rounded-lg border border-ink-300 dark:border-ink-700 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 focus:border-oxblood-700 focus:outline-none"
                     />
                   </div>
                 ))}
@@ -435,7 +435,7 @@ function GenerateContent() {
               <button
                 onClick={handleGenerate}
                 disabled={isGenerating}
-                className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent/90 disabled:opacity-50"
+                className="mt-4 flex items-center gap-2 rounded-lg bg-oxblood-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-oxblood-700/90 disabled:opacity-50"
               >
                 {isGenerating ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -459,17 +459,17 @@ function GenerateContent() {
               setChatInput("");
               setReadyToGenerate(false);
             }}
-            className="text-sm text-accent dark:text-amber-400 hover:underline"
+            className="text-sm text-oxblood-700 dark:text-oxblood-400 hover:underline"
           >
             &larr; Back to path selection
           </button>
 
-          <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
-            <div className="border-b border-stone-100 dark:border-zinc-800 px-4 py-3">
-              <h3 className="text-sm font-semibold text-navy dark:text-zinc-100">
+          <div className="rounded-r-4 border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 shadow-sm">
+            <div className="border-b border-ink-100 dark:border-ink-800 px-4 py-3">
+              <h3 className="text-sm font-semibold text-ink-900 dark:text-ink-100">
                 Tell us what you need
               </h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
+              <p className="text-xs text-ink-500 dark:text-ink-400">
                 Chat with the AI to describe your document. It will ask follow-up questions to get all the details right.
               </p>
             </div>
@@ -484,8 +484,8 @@ function GenerateContent() {
                   <div
                     className={`max-w-[80%] rounded-lg px-4 py-2.5 text-sm ${
                       msg.role === "user"
-                        ? "bg-accent text-white"
-                        : "bg-stone-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200"
+                        ? "bg-oxblood-700 text-white"
+                        : "bg-ink-100 dark:bg-ink-800 text-ink-800 dark:text-ink-200"
                     }`}
                     style={{ whiteSpace: "pre-wrap" }}
                   >
@@ -495,8 +495,8 @@ function GenerateContent() {
               ))}
               {isChatting && (
                 <div className="flex justify-start">
-                  <div className="rounded-lg bg-stone-100 dark:bg-zinc-800 px-4 py-2.5">
-                    <Loader2 className="h-4 w-4 animate-spin text-slate-500 dark:text-zinc-400" />
+                  <div className="rounded-lg bg-ink-100 dark:bg-ink-800 px-4 py-2.5">
+                    <Loader2 className="h-4 w-4 animate-spin text-ink-500 dark:text-ink-400" />
                   </div>
                 </div>
               )}
@@ -505,7 +505,7 @@ function GenerateContent() {
 
             {/* Chat input */}
             {!readyToGenerate && (
-              <div className="border-t border-stone-100 dark:border-zinc-800 p-3">
+              <div className="border-t border-ink-100 dark:border-ink-800 p-3">
                 <div className="flex gap-2">
                   <textarea
                     value={chatInput}
@@ -518,12 +518,12 @@ function GenerateContent() {
                     }}
                     placeholder="Describe the document you need..."
                     rows={2}
-                    className="flex-1 resize-none rounded-lg border border-stone-300 dark:border-zinc-700 px-3 py-2 text-sm text-navy dark:text-zinc-100 placeholder-slate-400 dark:placeholder:text-zinc-600 focus:border-accent focus:outline-none"
+                    className="flex-1 resize-none rounded-lg border border-ink-300 dark:border-ink-700 px-3 py-2 text-sm text-ink-900 dark:text-ink-100 placeholder-ink-400 dark:placeholder:text-ink-600 focus:border-oxblood-700 focus:outline-none"
                   />
                   <button
                     onClick={sendChatMessage}
                     disabled={isChatting || !chatInput.trim()}
-                    className="self-end rounded-lg bg-accent p-2.5 text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+                    className="self-end rounded-lg bg-oxblood-700 p-2.5 text-white transition-colors hover:bg-oxblood-700/90 disabled:opacity-50"
                   >
                     <Send className="h-4 w-4" />
                   </button>
@@ -537,7 +537,7 @@ function GenerateContent() {
             <button
               onClick={handleGenerate}
               disabled={isGenerating}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-oxblood-700 px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-oxblood-700/90 disabled:opacity-50"
             >
               {isGenerating ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
@@ -553,7 +553,7 @@ function GenerateContent() {
             <button
               onClick={handleGenerate}
               disabled={isGenerating}
-              className="flex items-center gap-2 text-sm text-accent dark:text-amber-400 hover:underline"
+              className="flex items-center gap-2 text-sm text-oxblood-700 dark:text-oxblood-400 hover:underline"
             >
               <Wand2 className="h-4 w-4" />
               I&apos;ve given enough detail — generate now
@@ -570,7 +570,7 @@ export default function GeneratePage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-accent" />
+          <Loader2 className="h-8 w-8 animate-spin text-oxblood-700" />
         </div>
       }
     >
