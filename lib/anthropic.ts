@@ -8,16 +8,16 @@ const client = new Anthropic({
 
 /**
  * Two model tiers:
- *  - "premium" → Opus 4.5 for high-stakes generation, extraction, risk analysis,
- *    and editing where every clause matters.
- *  - "fast" → Sonnet 4.6 for chat / Q&A where Opus is overkill and the latency
- *    + cost difference is significant.
+ *  - "premium" → Opus 4.6 for risk analysis, final clause drafting, complex
+ *    Q&A, and editing where every clause matters.
+ *  - "fast" → Sonnet 4.6 for extraction, chat, generation chat, and routine
+ *    operations where latency + cost matter more than peak reasoning.
  */
 export type ClaudeTier = "premium" | "fast";
 
 const MODEL_FOR_TIER: Record<ClaudeTier, string> = {
-  premium: "claude-opus-4-5",
-  fast: "claude-sonnet-4-5",
+  premium: "claude-opus-4-6",
+  fast: "claude-sonnet-4-6",
 };
 
 export interface CallClaudeOptions {

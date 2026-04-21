@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
       EXTRACTION_PROMPT,
       [{ role: "user", content: `Document text:\n\n${text}` }],
       2000,
-      { userId: auth.userId }
+      { userId: auth.userId, tier: "fast" }
     );
 
     let extracted;
