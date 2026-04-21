@@ -95,7 +95,7 @@ export default async function LandingPage() {
 
           <p
             className="mt-8 max-w-[620px]"
-            style={{ fontSize: 18.5, lineHeight: 1.55, color: "var(--ink-700)" }}
+            style={{ fontSize: 18.5, lineHeight: 1.55, color: "var(--text-muted)" }}
           >
             <span style={{ fontWeight: 500, color: "var(--text)" }}>ParaLAI</span>{" "}
             is the AI-native workspace for Indian advocates and small firms.
